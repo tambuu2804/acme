@@ -1,0 +1,3 @@
+#!/usr/bin/env sh
+# Same gate as `pnpm check` in CI. Bypass only in an emergency: git commit --no-verify
+exec pnpm check
