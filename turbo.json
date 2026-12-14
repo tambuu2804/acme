@@ -25,7 +25,7 @@
       "outputs": [".next/types/**"]
     },
     "//#quality": {
-      "dependsOn": ["//#lint", "//#format", "//#boundaries", "//#typecheck"]
+      "dependsOn": ["//#lint", "//#format", "//#boundaries", "//#typecheck", "//#suppressions"]
     },
     "//#quality:fix": {
       "dependsOn": ["//#lint:fix", "//#format:fix"]
@@ -35,6 +35,9 @@
     },
     "//#typecheck": {
       "dependsOn": ["web#typegen", "docs#typegen"]
+    },
+    "//#suppressions": {
+      "cache": false
     },
     "//#lint": {
       "dependsOn": ["web#typegen", "docs#typegen"]
