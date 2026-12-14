@@ -2,14 +2,14 @@
 
 # This is NOT the Turborepo you know
 
-Turborepo configuration, task behavior, and CLI commands can vary between installed versions and may differ from your training data. Resolve the `turbo` package from this file's directory or relevant workspace; in monorepos, it may not be visible from the repository root. For example, run `node -p "require.resolve('turbo/package.json')"` from a workspace that depends on `turbo`.
-
-Read `docs/README.md` inside that installed package first, then read the relevant pages from its `docs/` directory before changing Turborepo configuration or commands. Heed deprecation notices. These bundled docs match the installed package version and are available without network access.
-
-This block is written and re-added by `turbo` before repository-scoped commands when an AI agent is detected. In the Turborepo source repository, its template is defined in `crates/turborepo-cli/src/cli/agent_guidance.rs`. Removing the managed block while updates are enabled means a later qualifying invocation will add it again. Set `"agentGuidance": true` in the root `turbo.json` or `turbo.jsonc` to opt in; this does not remove an existing block. Keep the block committed with your work to avoid an uncommitted change on the next agent invocation.
+Turborepo behaviour varies between versions and may differ from your training data. Before changing Turborepo configuration or commands, read `node_modules/turbo/docs/README.md`, then the relevant pages under `node_modules/turbo/docs/`. These docs match the installed version. Heed deprecation notices.
 <!-- END:turborepo-agent-rules -->
 
 ## Code quality
 
-- After code changes, run `pnpm check:fix`; before finishing, verify `pnpm check` exits `0` (covers `next typegen`, `oxlint` + `tsrs` type-checking, and `oxfmt` — there is no separate `tsc` check script).
-- Read [docs/oxc.md](docs/oxc.md) before running `oxlint`/`oxfmt` directly, changing `.oxlintrc.json` or `.oxfmtrc.json`, or troubleshooting lint, formatting, or `tsrs` type-check diagnostics.
+- **The gate:** `pnpm check` exits `0` before you finish. While editing, `pnpm lint:file <paths>` gives fast lint + type feedback, and `pnpm check:fix` formats and auto-fixes. The pre-commit hook runs the gate too: fix what it reports.
+- **Fix the type, not the check.** Narrow with type guards or `satisfies`, model states as discriminated unions, and validate external data (`JSON.parse`, `fetch`, env) at the boundary. No schema library is chosen yet: ask before adding one. Type-safety rules are locked; any other suppression names its rule and a `-- reason`.
+- **Tests:** cover changed behaviour with Vitest (`*.test.ts(x)` beside the code). `expectTypeOf` assertions are checked by `pnpm typecheck`, not Vitest. Only `packages/ui` has a test setup so far.
+- **Agent-agnostic tooling:** automation lives in `pnpm` scripts and `.githooks`, documented here, so every agent shares it.
+- Read [docs/oxc.md](docs/oxc.md) when changing lint, format or type-check config, adding or upgrading dependencies, adding a workspace, or debugging a gate failure.
+- Read [docs/rust-grade-strictness.md](docs/rust-grade-strictness.md) when a strict rule blocks idiomatic code, before loosening any tsconfig flag, lint rule or boundary tag, or when choosing an error-handling or schema library.
