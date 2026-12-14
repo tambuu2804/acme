@@ -1,48 +1,15 @@
 {
+  // Root config: options that Oxlint honours only here, plus repo-wide ignores. Rules live in
+  // @repo/oxlint-config (packages/oxlint-config); each workspace extends its preset in its own
+  // .oxlintrc.json, like tsconfig.json extends @repo/typescript-config.
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["typescript", "unicorn", "oxc", "react", "jsx-a11y", "import", "promise"],
-  "categories": {
-    "correctness": "error",
-    "suspicious": "error",
-    "perf": "warn",
-    "pedantic": "warn"
-  },
-  "rules": {
-    "react/react-in-jsx-scope": "off",
-    "import/no-unassigned-import": ["error", { "allow": ["**/*.css"] }],
-    "typescript/prefer-readonly-parameter-types": "off",
-    "max-lines-per-function": "off"
-  },
+  "extends": ["./node_modules/@repo/oxlint-config/base.json"],
+  "env": { "node": true, "es2024": true },
+  "ignorePatterns": ["**/next-env.d.ts", "**/.next/**", "**/dist/**", "**/out/**", "**/build/**"],
   "options": {
     "typeAware": true,
     "typeCheck": true,
     "denyWarnings": true,
-    "reportUnusedDisableDirectives": "warn"
-  },
-  "env": {
-    "browser": true,
-    "node": true,
-    "es2024": true
-  },
-  "settings": {
-    "next": {
-      "rootDir": ["apps/web/", "apps/docs/"]
-    }
-  },
-  "ignorePatterns": ["**/next-env.d.ts", "**/.next/**", "**/dist/**", "**/out/**", "**/build/**"],
-  "overrides": [
-    {
-      "files": ["apps/**/*.{js,jsx,mjs,cjs,ts,tsx,mts,cts}"],
-      "plugins": [
-        "typescript",
-        "unicorn",
-        "oxc",
-        "react",
-        "jsx-a11y",
-        "import",
-        "promise",
-        "nextjs"
-      ]
-    }
-  ]
+    "reportUnusedDisableDirectives": "error"
+  }
 }

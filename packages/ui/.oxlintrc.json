@@ -1,0 +1,5 @@
+{
+  "$schema": "../../node_modules/oxlint/configuration_schema.json",
+  "extends": ["./node_modules/@repo/oxlint-config/react-library.json"],
+  "env": { "browser": true, "es2024": true }
+}

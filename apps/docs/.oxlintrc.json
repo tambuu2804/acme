@@ -1,0 +1,5 @@
+{
+  "$schema": "../../node_modules/oxlint/configuration_schema.json",
+  "extends": ["./node_modules/@repo/oxlint-config/nextjs.json"],
+  "env": { "browser": true, "node": true, "es2024": true }
+}

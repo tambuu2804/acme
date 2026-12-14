@@ -12,6 +12,7 @@
     "check:fix": "turbo run quality:fix"
   },
   "devDependencies": {
+    "@repo/oxlint-config": "workspace:*",
     "oxfmt": "0.82.0",
     "oxlint": "1.97.0",
     "tsrs": "7.1.0-rc.3",
