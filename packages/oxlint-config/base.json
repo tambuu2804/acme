@@ -3,7 +3,7 @@
   // docs/rust-grade-strictness.md §2. `extends` inherits only `plugins` (unioned), `categories`,
   // `rules` and `overrides`; `env`, `settings` and `ignorePatterns` go in each workspace's own config.
   "$schema": "../../node_modules/oxlint/configuration_schema.json",
-  "plugins": ["typescript", "unicorn", "oxc", "import", "promise"],
+  "plugins": ["typescript", "unicorn", "oxc", "import", "promise", "vitest"],
   "categories": {
     "correctness": "error",
     "suspicious": "error",

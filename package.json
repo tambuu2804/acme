@@ -11,8 +11,9 @@
     "boundaries": "turbo boundaries",
     "typecheck": "tsrs --noEmit -p apps/web && tsrs --noEmit -p apps/docs && tsrs --noEmit -p packages/ui && tsrs --noEmit -p packages/oxlint-config",
     "suppressions": "pnpm --filter @repo/oxlint-config check-suppressions",
-    "check": "turbo run quality",
-    "check:fix": "turbo run quality:fix"
+    "check": "turbo run quality test",
+    "check:fix": "turbo run quality:fix",
+    "test": "turbo run test"
   },
   "devDependencies": {
     "@repo/oxlint-config": "workspace:*",

@@ -24,6 +24,12 @@
     "typegen": {
       "outputs": [".next/types/**"]
     },
+    "test": {
+      "dependsOn": ["transit"]
+    },
+    "transit": {
+      "dependsOn": ["^transit"]
+    },
     "//#quality": {
       "dependsOn": ["//#lint", "//#format", "//#boundaries", "//#typecheck", "//#suppressions"]
     },
