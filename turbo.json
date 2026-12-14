@@ -1,6 +1,20 @@
 {
   "$schema": "https://turborepo.dev/schema.json",
   "ui": "tui",
+  "boundaries": {
+    "tags": {
+      "app": {
+        "dependents": {
+          "deny": ["app"]
+        }
+      },
+      "internal": {
+        "dependencies": {
+          "deny": ["app"]
+        }
+      }
+    }
+  },
   "tasks": {
     "build": {
       "dependsOn": ["^build"],
@@ -11,10 +25,16 @@
       "outputs": [".next/types/**"]
     },
     "//#quality": {
-      "dependsOn": ["//#lint", "//#format"]
+      "dependsOn": ["//#lint", "//#format", "//#boundaries", "//#typecheck"]
     },
     "//#quality:fix": {
       "dependsOn": ["//#lint:fix", "//#format:fix"]
+    },
+    "//#boundaries": {
+      "cache": false
+    },
+    "//#typecheck": {
+      "dependsOn": ["web#typegen", "docs#typegen"]
     },
     "//#lint": {
       "dependsOn": ["web#typegen", "docs#typegen"]
