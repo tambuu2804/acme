@@ -7,6 +7,7 @@
     "dev": "turbo run dev",
     "lint": "oxlint .",
     "lint:fix": "oxlint --fix .",
+    "lint:file": "oxlint --format=agent",
     "format": "oxfmt --check",
     "format:fix": "oxfmt .",
     "boundaries": "turbo boundaries",
