@@ -1,0 +1,21 @@
+{
+  "name": "@repo/tooling",
+  "version": "0.0.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "agent-memory:check": "node src/agent-memory/check.ts",
+    "agent-memory:harvest": "node src/agent-memory/harvest.ts",
+    "agent-memory:stale": "node src/agent-memory/stale.ts",
+    "lint:suppressions": "node src/lint-suppressions/check.ts",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@repo/oxlint-config": "workspace:*",
+    "@repo/typescript-config": "workspace:*",
+    "@types/node": "26.4.1",
+    "typescript": "7.1.1-rc",
+    "vitest": "5.1.2"
+  }
+}

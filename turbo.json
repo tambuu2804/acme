@@ -31,7 +31,14 @@
       "dependsOn": ["^transit"]
     },
     "//#quality": {
-      "dependsOn": ["//#lint", "//#format", "//#boundaries", "//#typecheck", "//#suppressions"]
+      "dependsOn": [
+        "//#lint",
+        "//#format",
+        "//#boundaries",
+        "//#typecheck",
+        "//#lint:suppressions",
+        "//#agent-memory:check"
+      ]
     },
     "//#quality:fix": {
       "dependsOn": ["//#lint:fix", "//#format:fix"]
@@ -42,7 +49,10 @@
     "//#typecheck": {
       "dependsOn": ["web#typegen", "docs#typegen"]
     },
-    "//#suppressions": {
+    "//#lint:suppressions": {
+      "cache": false
+    },
+    "//#agent-memory:check": {
       "cache": false
     },
     "//#lint": {

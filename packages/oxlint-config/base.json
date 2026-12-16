@@ -1,7 +1,6 @@
 {
   // Shared Oxlint preset for every TypeScript workspace. Rationale per rule group:
-  // docs/rust-grade-strictness.md §2. `extends` inherits only `plugins` (unioned), `categories`,
-  // `rules` and `overrides`; `env`, `settings` and `ignorePatterns` go in each workspace's own config.
+  // docs/decisions/0001-rust-grade-strictness.md §2. Config inheritance rules: ./AGENTS.md.
   "$schema": "../../node_modules/oxlint/configuration_schema.json",
   "plugins": ["typescript", "unicorn", "oxc", "import", "promise", "vitest"],
   "categories": {
