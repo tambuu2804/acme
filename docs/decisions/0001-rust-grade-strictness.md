@@ -1,6 +1,19 @@
-# Rust-Grade Strictness
+---
+status: active
+verified_at: 2026-12-15
+paths:
+  - ".oxlintrc.json"
+  - ".oxfmtrc.json"
+  - ".githooks/pre-commit"
+  - "packages/typescript-config/**"
+  - "packages/oxlint-config/**"
+  - "packages/tooling/src/lint-suppressions/**"
+  - "turbo.json"
+---
 
-This repo aims to catch agent mistakes at check time, the way `rustc` and Clippy do. This note is the single source of truth for **what is enforced, why, what was evaluated but not adopted (Effect, §3), and where TypeScript still falls short**. Read it before loosening any tsconfig flag, oxlint rule or boundary tag. Day-to-day coding rules live in [AGENTS.md](../AGENTS.md); tool mechanics live in [oxc.md](oxc.md).
+# 0001: Rust-Grade Strictness
+
+This repo aims to catch agent mistakes at check time, the way `rustc` and Clippy do. This note is the single source of truth for **what is enforced, why, what was evaluated but not adopted (Effect, §3), and where TypeScript still falls short**. Read it before loosening any tsconfig flag, oxlint rule or boundary tag. Day-to-day coding rules live in [AGENTS.md](../../AGENTS.md); tool mechanics live in [packages/oxlint-config/AGENTS.md](../../packages/oxlint-config/AGENTS.md).
 
 State as of 2026-12-14. Toolchain: TypeScript 7.1.1-rc, `tsrs` 7.1.0-rc.3, `oxlint` 1.97.0 (type-aware, `typeCheck`, `denyWarnings`), `oxfmt` 0.82.0, Turborepo 2.11.14, pnpm 11.25, Next.js 16.3.8.
 
@@ -8,18 +21,19 @@ State as of 2026-12-14. Toolchain: TypeScript 7.1.1-rc, `tsrs` 7.1.0-rc.3, `oxli
 
 `pnpm check` (`turbo run quality test`) is the equivalent of `cargo clippy -D warnings && cargo fmt --check && cargo test`. It runs:
 
-| Task                 | Command                                            | Rust analogue                                                      |
-| -------------------- | -------------------------------------------------- | ------------------------------------------------------------------ |
-| `//#lint`            | `oxlint .`                                         | `cargo clippy -D warnings` (lint and type-check in one run)        |
-| `//#typecheck`       | `tsrs --noEmit -p <each workspace>`                | `cargo check`. Covers files oxlint skips, such as `next.config.js` |
-| `//#boundaries`      | `turbo boundaries`                                 | Crate dependency graph                                             |
-| `//#format`          | `oxfmt --check`                                    | `cargo fmt --check`                                                |
-| `//#suppressions`    | `packages/oxlint-config/src/check-suppressions.ts` | `#![forbid]` + `clippy::allow_attributes_without_reason` (§2)      |
-| `test` (per package) | `vitest run`                                       | `cargo test`; type-level tests run in `//#typecheck`               |
+| Task                    | Command                                           | Rust analogue                                                      |
+| ----------------------- | ------------------------------------------------- | ------------------------------------------------------------------ |
+| `//#lint`               | `oxlint .`                                        | `cargo clippy -D warnings` (lint and type-check in one run)        |
+| `//#typecheck`          | `tsrs --noEmit -p <each workspace>`               | `cargo check`. Covers files oxlint skips, such as `next.config.js` |
+| `//#boundaries`         | `turbo boundaries`                                | Crate dependency graph                                             |
+| `//#format`             | `oxfmt --check`                                   | `cargo fmt --check`                                                |
+| `//#lint:suppressions`  | `packages/tooling/src/lint-suppressions/check.ts` | `#![forbid]` + `clippy::allow_attributes_without_reason` (§2)      |
+| `//#agent-memory:check` | `packages/tooling/src/agent-memory/check.ts`      | Mechanical integrity for `AGENTS.md`, `docs/`, `.agents/skills/`   |
+| `test` (per package)    | `vitest run`                                      | `cargo test`; type-level tests run in `//#typecheck`               |
 
 - **Every warning fails.** `denyWarnings: true` is the equivalent of `#![deny(warnings)]`. `reportUnusedDisableDirectives: "error"` makes a stale suppression fail too.
 - **Commits hit the same gate:** `.githooks/pre-commit` runs `pnpm check`. `pnpm install` sets `core.hooksPath` through the root `prepare` script.
-- **Agent-agnostic by design.** The repo commits no agent-specific config. The contract every agent follows is [AGENTS.md](../AGENTS.md) plus `pnpm` scripts:
+- **Agent-agnostic by design.** The repo commits no agent-specific config. The contract every agent follows is [AGENTS.md](../../AGENTS.md) plus `pnpm` scripts:
   - `pnpm lint:file <paths>` gives per-file lint and type-check feedback in a compact format (about 0.6 s) for after each edit;
   - `pnpm check` is the full gate before finishing;
   - the pre-commit hook enforces it whatever wrote the code.
@@ -40,9 +54,9 @@ State as of 2026-12-14. Toolchain: TypeScript 7.1.1-rc, `tsrs` 7.1.0-rc.3, `oxli
 | Traits + explicit wiring                       | Hidden dependencies        | Explicit parameters; Effect `R` channel evaluated (§3)                                                                                           | convention                     |
 | `pub` / `pub(crate)`                           | Reaching into internals    | Explicit `package.json` `exports`; `isolatedDeclarations` and `explicit-module-boundary-types` for signatures                                    | on                             |
 | Crate graph, no cycles                         | Coupling and cycles        | `turbo boundaries` + tags, `import/no-cycle`                                                                                                     | on                             |
-| `#![forbid(unsafe_code)]`, `unsafe` + `SAFETY` | Unaudited holes            | Ban `as`, `!`, `@ts-ignore`, `@ts-nocheck`, blanket disables; every suppression names its rule and a `-- reason`; locked rules can't be disabled | on (`//#suppressions`)         |
+| `#![forbid(unsafe_code)]`, `unsafe` + `SAFETY` | Unaudited holes            | Ban `as`, `!`, `@ts-ignore`, `@ts-nocheck`, blanket disables; every suppression names its rule and a `-- reason`; locked rules can't be disabled | on (`//#lint:suppressions`)    |
 | `Cargo.lock` + `--locked`                      | Non-reproducible builds    | `pnpm-lock.yaml`, exact pins for every tool, pnpm `minimumReleaseAge` policy                                                                     | on; no CI yet                  |
-| `cargo test`, doctests                         | Regressions                | Vitest per package; `expectTypeOf` type tests checked by `tsrs`                                                                                  | partial: `packages/ui` only    |
+| `cargo test`, doctests                         | Regressions                | Vitest per package; `expectTypeOf` type tests checked by `tsrs`                                                                                  | partial: `ui` & `tooling`      |
 | Sound types, ownership                         | Aliasing and variance bugs | Not achievable (§7)                                                                                                                              | gap                            |
 
 ## 1. tsconfig (`packages/typescript-config/base.json`)
@@ -70,7 +84,7 @@ State as of 2026-12-14. Toolchain: TypeScript 7.1.1-rc, `tsrs` 7.1.0-rc.3, `oxli
 
 ## 2. Oxlint (`@repo/oxlint-config`)
 
-Rules live in `packages/oxlint-config` (`base.json` → `react-library.json` → `nextjs.json`), mirroring `@repo/typescript-config`; each workspace's `.oxlintrc.json` extends one preset (layout and inheritance rules in [oxc.md](oxc.md)). In `base.json`, `correctness`/`suspicious` are `error` and `perf`/`pedantic` are `warn` (an error under `denyWarnings`). The `restriction` category is **cherry-picked**, as Clippy advises: "It is **not** recommended to enable the whole group" ([Clippy lints](https://doc.rust-lang.org/clippy/lints.html)). Enabling all of `restriction` here gives 62 errors, many self-contradictory for Next.js (`import/no-default-export` against `page.tsx`).
+Rules live in `packages/oxlint-config` (`base.json` → `react-library.json` → `nextjs.json`), mirroring `@repo/typescript-config`; each workspace's `.oxlintrc.json` extends one preset (layout and inheritance rules in [packages/oxlint-config/AGENTS.md](../../packages/oxlint-config/AGENTS.md)). In `base.json`, `correctness`/`suspicious` are `error` and `perf`/`pedantic` are `warn` (an error under `denyWarnings`). The `restriction` category is **cherry-picked**, as Clippy advises: "It is **not** recommended to enable the whole group" ([Clippy lints](https://doc.rust-lang.org/clippy/lints.html)). Enabling all of `restriction` here gives 62 errors, many self-contradictory for Next.js (`import/no-default-export` against `page.tsx`).
 
 Rules added beyond the categories:
 
@@ -80,7 +94,7 @@ Rules added beyond the categories:
   - `consistent-type-assertions` with `assertionStyle: "never"` bans `as`. `as const` is still allowed.
   - `ban-ts-comment` allows `@ts-expect-error` only with a description, and bans `@ts-ignore`/`@ts-nocheck`.
   - `unicorn/no-abusive-eslint-disable` requires a disable to name its rule.
-  - **`//#suppressions`** (`packages/oxlint-config/src/check-suppressions.ts`) covers what no rule can. Every `oxlint-disable*`/`eslint-disable*` comment must name its rules and give a `-- reason` of 10+ characters, like `clippy::allow_attributes_without_reason`. **Locked** rules can't be disabled by comment or set to `"off"` in any `.oxlintrc.json` or preset, like `#![forbid]`: `no-explicit-any`, `no-non-null-assertion`, `consistent-type-assertions`, `ban-ts-comment`, `no-abusive-eslint-disable`, `no-unsafe-*`, `switch-exhaustiveness-check`. The list lives in the script.
+  - **`//#lint:suppressions`** (`packages/tooling/src/lint-suppressions/check.ts`) covers what no rule can. Every `oxlint-disable*`/`eslint-disable*` comment must name its rules and give a `-- reason` of 10+ characters, like `clippy::allow_attributes_without_reason`. **Locked** rules can't be disabled by comment or set to `"off"` in any `.oxlintrc.json` or preset, like `#![forbid]`: `no-explicit-any`, `no-non-null-assertion`, `consistent-type-assertions`, `ban-ts-comment`, `no-abusive-eslint-disable`, `no-unsafe-*`, `switch-exhaustiveness-check`. The list lives in the script.
 - **Exhaustiveness:** `switch-exhaustiveness-check` with `allowDefaultCaseForExhaustiveSwitch: false`, `considerDefaultExhaustiveForUnions: false` and `requireDefaultForNonUnion: true`. A `default` cannot hide a missing union member, which is stricter than Rust's `_ =>`.
 - **Conditions:** `no-unnecessary-condition` (a `nursery` rule, so re-check on oxlint upgrades) and `use-unknown-in-catch-callback-variable`.
 - **Signatures and modules:** `explicit-module-boundary-types`, `consistent-type-imports`, `import/no-cycle`.
@@ -141,7 +155,7 @@ Not available in oxlint 1.97: `no-restricted-syntax`, and type-aware JS plugins.
 
 **Adoption checklist:**
 
-1. Root `devDependencies`: `"@effect/tsgo"` at a version whose README "Supported Package Versions" lists the pinned `tsrs` and `oxlint`. Add it to the lockstep set in [oxc.md](oxc.md).
+1. Root `devDependencies`: `"@effect/tsgo"` at a version whose README "Supported Package Versions" lists the pinned `tsrs` and `oxlint`. Add it to the lockstep set in [2026-12-14-toolchain-and-dependency-gotchas.md](../solutions/build-and-tooling/2026-12-14-toolchain-and-dependency-gotchas.md).
 2. Scripts: `"lint": "effect-tsgo oxlint ."`, `"lint:fix": "effect-tsgo oxlint --fix ."`. Use `effect-tsgo oxlint` in `lint:file` too. Avoid `effect-tsgo patch` under pnpm, because it rewrites `node_modules`.
 3. Oxlint config:
    - in `packages/oxlint-config/base.json`, extend `../../node_modules/@effect/tsgo/oxlint-presets/recommended.json` and add `"effecttsgo"` to `plugins` (plugins are unioned through `extends`, so the other presets inherit it)
@@ -319,7 +333,7 @@ These are not obvious from the rules, and each was probed:
 
 ## 6. Toolchain lockstep and supply chain
 
-- **One pinned set:** `typescript`, `tsrs` and `oxlint` are pinned exactly and upgraded together. The procedure is in [oxc.md](oxc.md).
+- **One pinned set:** `typescript`, `tsrs` and `oxlint` are pinned exactly and upgraded together. The procedure is in [2026-12-14-toolchain-and-dependency-gotchas.md](../solutions/build-and-tooling/2026-12-14-toolchain-and-dependency-gotchas.md).
   - `tsrs` ports one TypeScript version (`tsrs --version`). No tsrs release targets TS 7.0, hence TS 7.1.1-rc.
   - `tsrs` stays at rc.3 (same TypeScript commit as rc.4) so Effect can be adopted without changing tool versions (§3).
 - **Release age.** pnpm's `minimumReleaseAge` rejects packages published too recently. `pnpm install` can add `minimumReleaseAgeExclude` entries to `pnpm-workspace.yaml` on its own; review that file after installs, and prefer an older supported version over an exemption.
@@ -348,7 +362,7 @@ These are not obvious from the rules, and each was probed:
 | Method-parameter bivariance                         | `interface H { handle(a: Animal): void }` accepts `(d: Dog) => …`                                                                                                                     | `method-signature-style: property` (on): `strictFunctionTypes` only checks function-syntax members                                                                                                                                                |
 | Structural typing (no nominal types)                | `type UserId = string; type OrderId = string;` are interchangeable, as is any object of the same shape                                                                                | Branded types with a type-predicate constructor (§4), by convention. Rust newtypes are distinct by name                                                                                                                                           |
 | One float `number`, no integers                     | `2 ** 53 + 1 === 2 ** 53`; `0.1 + 0.2 !== 0.3`; `Number("x")` is `NaN`; no overflow checks or `u32`/`i64`                                                                             | `bigint` where precision matters; `no-implicit-coercion` and `prefer-number-properties` (on); branded integer types with validating constructors; schema integer checks at boundaries. `restrict-plus-operands` (on) only stops `string + number` |
-| Suppressions can't be forbidden                     | `// oxlint-disable-next-line typescript/no-explicit-any` silences any rule; the `-- reason` isn't checked                                                                             | `//#suppressions` requires a rule and a `-- reason` and locks the type-safety rules, in comments and configs (§2). Still possible: disabling an unlocked rule with a reason, or editing the lock list itself                                      |
+| Suppressions can't be forbidden                     | `// oxlint-disable-next-line typescript/no-explicit-any` silences any rule; the `-- reason` isn't checked                                                                             | `//#lint:suppressions` requires a rule and a `-- reason` and locks the type-safety rules, in comments and configs (§2). Still possible: disabling an unlocked rule with a reason, or editing the lock list itself                                 |
 | Dependency typings aren't checked                   | `skipLibCheck: true`; a library's `.d.ts` can return `any` or the wrong type                                                                                                          | `skipLibCheck: false` for libraries (§1); `no-unsafe-*` flags `any` at the point of use; decode library output that matters. Rust compiles dependencies with the same sound compiler                                                              |
 | Exhaustiveness is opt-in                            | `if (s.kind === "a") {…} else {…}` silently covers a newly added variant                                                                                                              | Branch on unions with `switch` (no `default`) or a `satisfies Record<Kind, …>` lookup (§4). Every Rust `match` is checked                                                                                                                         |
 | Pre-release, split checkers                         | TS 7.1 RC, tsrs RC and a `nursery` rule; `tsrs` (lint and `pnpm typecheck`) and `tsc` (`next build`) are separate implementations that could disagree                                 | Pin them in lockstep (§6); run `pnpm build` in CI. Rust has one stable `rustc`                                                                                                                                                                    |
