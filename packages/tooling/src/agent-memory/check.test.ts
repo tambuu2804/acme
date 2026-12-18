@@ -4,7 +4,7 @@ import { join } from "node:path";
 
 import { afterEach, describe, expect, it } from "vitest";
 
-import { checkMemoryFile } from "./check.ts";
+import { checkMemoryFile, isAllowedMarkdownPath } from "./check.ts";
 import type { MemoryCheckContext } from "./check.ts";
 import { isValidIsoDate, parseFrontmatter, stripMarkdownCode } from "./frontmatter.ts";
 
@@ -137,13 +137,56 @@ describe("checkMemoryFile", () => {
     expect(problems[0]).toContain("superseded_by");
   });
 
-  it("rejects stray loose markdown files in docs/ root while allowing README.md and GLOSSARY.md", () => {
-    const ctx = makeTempRepo(["docs/README.md", "docs/GLOSSARY.md", "docs/stray.md"]);
+  it("enforces the repo-wide markdown allowlist and filename conventions", () => {
+    const allowed = [
+      "README.md",
+      "AGENTS.md",
+      "apps/web/README.md",
+      "apps/web/AGENTS.md",
+      "packages/ui/README.md",
+      "packages/tooling/AGENTS.md",
+      "docs/README.md",
+      "docs/GLOSSARY.md",
+      "docs/decisions/0000-template.md",
+      "docs/decisions/0001-rust-grade-strictness.md",
+      "docs/solutions/architecture/2026-12-17-domain-layer.md",
+      "docs/solutions/build-and-tooling/2026-12-14-toolchain-and-dependency-gotchas.md",
+      "docs/solutions/runtime-and-bugs/2026-12-17-hydration-fix.md",
+      "docs/solutions/testing/2026-12-17-vitest-setup.md",
+      ".agents/skills/project-memory/SKILL.md",
+    ];
+    expect(allowed.filter((file) => !isAllowedMarkdownPath(file))).toStrictEqual([]);
+
+    const disallowed = [
+      "PLAN.md",
+      "SUMMARY.MD",
+      "NOTES.md",
+      "apps/web/NOTES.md",
+      "apps/web/src/README.md",
+      "packages/tooling/src/README.md",
+      "docs/stray.md",
+      "docs/decisions/no-number.md",
+      "docs/decisions/01-short-number.md",
+      "docs/decisions/0001-UpperCase.md",
+      "docs/solutions/unknown-category/2026-12-17-note.md",
+      "docs/solutions/testing/missing-date.md",
+      "docs/solutions/testing/2026-02-30-invalid-date.md",
+      ".agents/skills/project-memory/README.md",
+      ".agents/skills/project-memory/references/extra.md",
+      ".agents/skills/BadName/SKILL.md",
+    ];
+    const ctx = makeTempRepo([...allowed, ...disallowed]);
+
     expect(checkMemoryFile("docs/README.md", "# Docs\n", ctx)).toStrictEqual([]);
     expect(checkMemoryFile("docs/GLOSSARY.md", "# Glossary\n", ctx)).toStrictEqual([]);
-    const problems = checkMemoryFile("docs/stray.md", "# Stray\n", ctx);
-    expect(problems).toHaveLength(1);
-    expect(problems[0]).toContain("stray file in docs/ root");
+    expect(checkMemoryFile("apps/web/README.md", "# Web\n", ctx)).toStrictEqual([]);
+
+    expect(disallowed.filter((file) => isAllowedMarkdownPath(file))).toStrictEqual([]);
+    for (const file of disallowed) {
+      const problems = checkMemoryFile(file, "# Disallowed\n", ctx);
+      expect(problems).toHaveLength(1);
+      expect(problems[0]).toContain("disallowed Markdown path");
+    }
   });
 
   it("catches broken relative links, wikilinks, local paths, hidden Unicode, and secrets", () => {

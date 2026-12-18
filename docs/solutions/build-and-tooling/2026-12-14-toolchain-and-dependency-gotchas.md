@@ -1,8 +1,8 @@
 ---
 status: active
-verified_at: 2026-12-15
+verified_at: 2026-12-18
 paths:
-  - ".oxfmtrc.json"
+  - "oxfmt.config.ts"
   - "package.json"
   - "pnpm-workspace.yaml"
   - "turbo.json"
@@ -20,18 +20,18 @@ Repo-wide operational rules and non-obvious toolchain landmines that live outsid
 
 ## Adding a workspace
 
-1. Add a workspace `.oxlintrc.json` (extending its preset, with its own `env`), `tsconfig.json`, and `turbo.json` tag; without `.oxlintrc.json`, files fall back to the root config (`base.json` only).
+1. Add a workspace `oxlint.config.ts` (extending its `@repo/oxlint-config/*` preset object, with its own `env`), `tsconfig.json`, and `turbo.json` tag; without `oxlint.config.ts`, files fall back to root [oxlint.config.ts](../../../oxlint.config.ts) (`baseConfig` only).
 2. Add `tsrs --noEmit -p <dir>` to the root `typecheck` script in [package.json](../../../package.json) (`oxlint --type-check` skips `ignorePatterns`, so `pnpm typecheck` checks whole tsconfig programs).
 3. Add a `test` script (`vitest run`) once the workspace has tests.
 4. Done when `pnpm check` exits `0` with the new workspace covered by `//#typecheck` and `//#boundaries`.
 
 ## Formatting (`oxfmt`) & direct `oxlint`
 
-- Configure formatting options in [.oxfmtrc.json](../../../.oxfmtrc.json); `oxfmt` ignores `.prettierrc` and rejects Prettier CLI flags such as `--no-semi`.
+- Configure formatting options in [oxfmt.config.ts](../../../oxfmt.config.ts); `oxfmt` ignores `.prettierrc` and rejects Prettier CLI flags such as `--no-semi`.
 - Quote glob arguments when invoking `oxfmt` directly (e.g. `pnpm exec oxfmt "apps/**/*.ts"`) so the shell passes them through unexpanded.
 - Before running `oxlint` or `pnpm lint:file` directly after Next.js route changes, run `pnpm turbo run typegen` so `.next/types` is current (`pnpm check` runs `typegen` automatically via [turbo.json](../../../turbo.json)).
 
 ## Rationale & retirement trigger
 
-- Kept here because `oxfmt` 0.82.0 has no `extends` field (so `.oxfmtrc.json` stays at root) and `pnpm`/workspace rules are repo-wide rather than Oxlint-package concerns.
-- Retire individual items if `oxlint --type-check` covers whole tsconfig programs, `oxfmt` gains preset inheritance, or `pnpm` stops auto-editing `pnpm-workspace.yaml`.
+- Kept here because repo-wide `oxfmt` (`oxfmt.config.ts` at root) and `pnpm`/workspace rules are repo-wide rather than Oxlint-package concerns.
+- Retire individual items if `oxlint --type-check` covers whole tsconfig programs or `pnpm` stops auto-editing `pnpm-workspace.yaml`.

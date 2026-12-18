@@ -1,5 +1,3 @@
-// Minimal zero-dependency YAML frontmatter and Markdown utilities for repo memory checks.
-
 export type FrontmatterValue =
   | { readonly kind: "string"; readonly value: string }
   | { readonly kind: "list"; readonly values: readonly string[] }
@@ -61,11 +59,6 @@ function parseScalar(raw: string): FrontmatterValue {
   return { kind: "string", value: unquote(cleaned) };
 }
 
-/**
- * Parses a YAML frontmatter block (`--- ... ---`) at the top of a Markdown file. Supports scalar
- * strings, `null`, inline arrays, block sequences (`- item`), and folded/literal block scalars
- * (`>`, `>-`, `|`, `|-`).
- */
 export function parseFrontmatter(content: string): FrontmatterParseResult {
   const normalized = content.replaceAll("\r\n", "\n");
   const lines = normalized.split("\n");
@@ -175,7 +168,6 @@ export function parseFrontmatter(content: string): FrontmatterParseResult {
   };
 }
 
-/** Extracts a string value from parsed frontmatter, or `undefined` if absent/non-string. */
 export function getFrontmatterString(
   data: Readonly<Record<string, FrontmatterValue>>,
   key: string,
@@ -184,7 +176,6 @@ export function getFrontmatterString(
   return entry?.kind === "string" ? entry.value : undefined;
 }
 
-/** Validates a strict `YYYY-MM-DD` calendar date. */
 export function isValidIsoDate(value: string): boolean {
   const match = /^(?<year>\d{4})-(?<month>\d{2})-(?<day>\d{2})$/u.exec(value);
   if (match === null) {
@@ -202,10 +193,6 @@ export function isValidIsoDate(value: string): boolean {
   );
 }
 
-/**
- * Replaces fenced code blocks and inline code spans with spaces while preserving line breaks, so
- * link and hygiene scanners keep accurate line numbers without matching code examples.
- */
 export function stripMarkdownCode(content: string): string {
   const lines = content.replaceAll("\r\n", "\n").split("\n");
   const output: string[] = [];

@@ -1,6 +1,7 @@
 {
   "name": "acme",
   "private": true,
+  "type": "module",
   "scripts": {
     "prepare": "git config core.hooksPath .githooks",
     "build": "turbo run build",
@@ -12,7 +13,7 @@
     "format": "oxfmt --check",
     "format:fix": "oxfmt .",
     "boundaries": "turbo boundaries",
-    "typecheck": "tsrs --noEmit -p apps/web && tsrs --noEmit -p apps/docs && tsrs --noEmit -p packages/ui && tsrs --noEmit -p packages/tooling",
+    "typecheck": "tsrs --noEmit -p apps/web && tsrs --noEmit -p apps/docs && tsrs --noEmit -p packages/ui && tsrs --noEmit -p packages/tooling && tsrs --noEmit -p packages/oxlint-config",
     "agent-memory:check": "pnpm --filter @repo/tooling agent-memory:check",
     "agent-memory:harvest": "pnpm --filter @repo/tooling agent-memory:harvest",
     "agent-memory:stale": "pnpm --filter @repo/tooling agent-memory:stale",

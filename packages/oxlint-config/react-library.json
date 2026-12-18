@@ -1,9 +1,0 @@
-{
-  // React workspaces: base + React and accessibility rules.
-  "$schema": "../../node_modules/oxlint/configuration_schema.json",
-  "extends": ["./base.json"],
-  "plugins": ["react", "jsx-a11y"],
-  "rules": {
-    "react/react-in-jsx-scope": "off"
-  }
-}

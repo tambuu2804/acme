@@ -1,8 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { checkOxlintConfig, checkSuppressionComments } from "./check.ts";
+import { checkOxlintConfig, checkSuppressionComments, isOxlintConfigFile } from "./check.ts";
 
-// Split directive keywords so `//#lint:suppressions` scanning this file doesn't treat test fixtures as real comments.
 const OXLINT_DISABLE = ["oxlint", "disable"].join("-");
 const ESLINT_DISABLE = ["eslint", "disable"].join("-");
 
@@ -26,34 +25,46 @@ describe("checkSuppressionComments", () => {
     expect(problems[0]).toContain("needs a reason");
   });
 
-  it("rejects locked type-safety rules with or without plugin prefix", () => {
+  it("rejects locked type-safety and comment rules with or without plugin prefix", () => {
     const code = [
       `// ${OXLINT_DISABLE}-next-line typescript/no-explicit-any -- trying to bypass strict types`,
       `/* ${ESLINT_DISABLE} no-non-null-assertion -- trying to use bang operator */`,
+      `// ${OXLINT_DISABLE}-next-line repo/no-comments -- trying to leave prose comment`,
     ].join("\n");
     const problems = checkSuppressionComments("src/example.ts", code);
-    expect(problems).toHaveLength(2);
+    expect(problems).toHaveLength(3);
     expect(problems[0]).toContain("is locked");
     expect(problems[1]).toContain("is locked");
+    expect(problems[2]).toContain("is locked");
   });
 });
 
 describe("checkOxlintConfig", () => {
-  it("allows turning off non-locked rules", () => {
-    const config = '{ "rules": { "max-lines-per-function": "off" } }';
-    expect(checkOxlintConfig("packages/ui/.oxlintrc.json", config)).toStrictEqual([]);
+  it("recognizes TS, preset, and legacy JSON oxlint config paths", () => {
+    expect(isOxlintConfigFile("oxlint.config.ts")).toBe(true);
+    expect(isOxlintConfigFile("apps/web/oxlint.config.ts")).toBe(true);
+    expect(isOxlintConfigFile("packages/oxlint-config/src/presets/base.ts")).toBe(true);
+    expect(isOxlintConfigFile("packages/ui/.oxlintrc.json")).toBe(true);
+    expect(isOxlintConfigFile("packages/ui/src/button.tsx")).toBe(false);
   });
 
-  it("rejects disabling locked rules in oxlint config", () => {
-    const config = `{
-      "rules": {
+  it("allows turning off non-locked rules", () => {
+    const config = 'export default defineConfig({ rules: { "max-lines-per-function": "off" } });';
+    expect(checkOxlintConfig("packages/ui/oxlint.config.ts", config)).toStrictEqual([]);
+  });
+
+  it("rejects disabling locked rules in oxlint config via off, allow, or 0", () => {
+    const config = `export default defineConfig({
+      rules: {
         "typescript/no-explicit-any": "off",
-        "consistent-type-assertions": [0]
-      }
-    }`;
-    const problems = checkOxlintConfig("packages/ui/.oxlintrc.json", config);
-    expect(problems).toHaveLength(2);
+        'consistent-type-assertions': [0],
+        "repo/no-comments": "allow",
+      },
+    });`;
+    const problems = checkOxlintConfig("packages/ui/oxlint.config.ts", config);
+    expect(problems).toHaveLength(3);
     expect(problems[0]).toContain("no-explicit-any");
     expect(problems[1]).toContain("consistent-type-assertions");
+    expect(problems[2]).toContain("repo/no-comments");
   });
 });
