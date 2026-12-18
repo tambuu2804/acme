@@ -26,6 +26,7 @@ State as of 2026-12-14. Toolchain: TypeScript 7.1.1-rc, `tsrs` 7.1.0-rc.3, `oxli
 | `//#lint`               | `oxlint .`                                        | `cargo clippy -D warnings` (lint and type-check in one run)        |
 | `//#typecheck`          | `tsrs --noEmit -p <each workspace>`               | `cargo check`. Covers files oxlint skips, such as `next.config.js` |
 | `//#boundaries`         | `turbo boundaries`                                | Crate dependency graph                                             |
+| `//#knip`               | `knip --treat-config-hints-as-errors`             | `dead_code` / unused exports, files, and dependencies              |
 | `//#format`             | `oxfmt --check`                                   | `cargo fmt --check`                                                |
 | `//#lint:suppressions`  | `packages/tooling/src/lint-suppressions/check.ts` | `#![forbid]` + `clippy::allow_attributes_without_reason` (§2)      |
 | `//#agent-memory:check` | `packages/tooling/src/agent-memory/check.ts`      | Mechanical integrity for `AGENTS.md`, `docs/`, `.agents/skills/`   |
@@ -102,9 +103,10 @@ Rules added beyond the categories:
 - **Mutability:** `prefer-const`, `no-var`, `no-param-reassign` with `props: true`, and `prefer-readonly`.
 - **Numbers:** `no-implicit-coercion` (no `+str`, `!!x`), `unicorn/prefer-number-properties` (`Number.isNaN`, `Number.parseInt`), `prefer-reduce-type-parameter`. `radix` and `no-loss-of-precision` come from the categories.
 - **Must-use:** `no-floating-promises` with `checkThenables: true` also flags dropped `PromiseLike` values, not only `Promise`s.
-- **Tests:** the `vitest` plugin is in `base.json`.
+- **Structure & hygiene (native `restriction` cherry-picks):** `oxc/no-barrel-file`, `eslint/complexity` (`max: 20`), `eslint/no-console`, `eslint/no-empty`, `eslint/no-empty-function`, `eslint/no-alert`, `typescript/no-empty-object-type`, `typescript/no-import-type-side-effects`, `unicorn/prefer-node-protocol`, `unicorn/no-document-cookie`, `unicorn/no-process-exit`.
+- **Tests:** the `vitest` plugin is in `base.ts`.
 - **Variance:** `method-signature-style: property`. `strictFunctionTypes` "only applies to functions written in _function_ syntax" ([TSConfig](https://www.typescriptlang.org/tsconfig/#strictFunctionTypes)).
-- **Presets:** `react-library.json` adds the `react` and `jsx-a11y` plugins; `nextjs.json` adds `nextjs`.
+- **Presets:** `react-library.ts` adds the `react` and `jsx-a11y` plugins plus `react/button-has-type`, `react/no-danger`, `react/no-multi-comp`, `react/only-export-components` (`allowCompoundComponents: true`), `react/no-clone-element`, and `react/no-react-children`; `nextjs.ts` adds `nextjs` and allowlists Next.js route exports (`metadata`, `generateMetadata`, `viewport`, `dynamic`, `revalidate`, etc.) in `react/only-export-components`.
 
 Not available in oxlint 1.97: `no-restricted-syntax`, and type-aware JS plugins. AST-only JS plugins work natively on Node 24 (`packages/oxlint-config/src/plugins/repo/`, and future `ddd/` syntactic rules), while Oxc's [JS plugins docs](https://oxc.rs/docs/guide/usage/linter/js-plugins.html) still list type-aware rules as unsupported, so `eslint-plugin-neverthrow` and similar can't run.
 
@@ -337,7 +339,7 @@ These are not obvious from the rules, and each was probed:
   - `tsrs` ports one TypeScript version (`tsrs --version`). No tsrs release targets TS 7.0, hence TS 7.1.1-rc.
   - `tsrs` stays at rc.3 (same TypeScript commit as rc.4) so Effect can be adopted without changing tool versions (§3).
 - **Release age.** pnpm's `minimumReleaseAge` rejects packages published too recently. `pnpm install` can add `minimumReleaseAgeExclude` entries to `pnpm-workspace.yaml` on its own; review that file after installs, and prefer an older supported version over an exemption.
-- Every tool (`typescript`, `tsrs`, `oxlint`, `oxfmt`, `turbo`, `vitest`) is pinned exactly.
+- Every tool (`typescript`, `tsrs`, `oxlint`, `oxfmt`, `turbo`, `vitest`, `knip`) is pinned exactly.
 
 ## 7. Gaps
 

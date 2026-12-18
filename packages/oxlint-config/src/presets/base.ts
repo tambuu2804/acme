@@ -86,6 +86,20 @@ const commentRules = {
   "repo/no-comments": "error",
 } satisfies DummyRuleMap;
 
+const structureAndHygieneRules = {
+  "oxc/no-barrel-file": "error",
+  "eslint/complexity": ["error", { max: 20 }],
+  "eslint/no-console": "error",
+  "eslint/no-empty": "error",
+  "eslint/no-empty-function": "error",
+  "eslint/no-alert": "error",
+  "typescript/no-empty-object-type": "error",
+  "typescript/no-import-type-side-effects": "error",
+  "unicorn/prefer-node-protocol": "error",
+  "unicorn/no-document-cookie": "error",
+  "unicorn/no-process-exit": "error",
+} satisfies DummyRuleMap;
+
 export { defineConfig };
 export type { OxlintConfig };
 
@@ -110,5 +124,6 @@ export const baseConfig: OxlintConfig = defineConfig({
     ...numberRules,
     ...mustUseRules,
     ...commentRules,
+    ...structureAndHygieneRules,
   },
 });

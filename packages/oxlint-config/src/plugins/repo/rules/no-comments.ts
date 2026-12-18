@@ -2,7 +2,7 @@ import type { RuleTester } from "oxlint/plugins-dev";
 
 export type OxlintRule = Parameters<RuleTester["run"]>[1];
 
-export interface CommentLike {
+interface CommentLike {
   readonly type: "Line" | "Block" | "Shebang";
   readonly value: string;
 }
@@ -15,7 +15,7 @@ const TRIPLE_SLASH_REFERENCE =
   /^\/\s*<reference\s+(?:path|types|lib|no-default-lib)\s*=\s*"[^"]+"\s*\/>\s*$/u;
 const JS_JSDOC_TYPE_TAG = /^\*\s*@type\s+\{[^\n*]+\}\s*$/u;
 
-export function isAllowedComment(comment: CommentLike, filename: string): boolean {
+function isAllowedComment(comment: CommentLike, filename: string): boolean {
   if (comment.type === "Shebang") {
     return true;
   }

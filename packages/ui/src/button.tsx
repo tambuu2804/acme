@@ -3,20 +3,15 @@
 import type { JSX, ReactNode } from "react";
 
 interface ButtonProps {
-  children: ReactNode;
-  className?: string | undefined;
-  appName: string;
+  readonly children: ReactNode;
+  readonly className?: string | undefined;
+  readonly onClick?: (() => void) | undefined;
 }
 
-export const Button = ({ children, className, appName }: ButtonProps): JSX.Element => {
+export function Button({ children, className, onClick }: ButtonProps): JSX.Element {
   return (
-    <button
-      className={className}
-      onClick={() => {
-        alert(`Hello from your ${appName} app!`);
-      }}
-    >
+    <button type="button" className={className} onClick={onClick}>
       {children}
     </button>
   );
-};
+}
