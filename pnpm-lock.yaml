@@ -4,6 +4,8 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
+packageExtensionsChecksum: sha256-KJ5S0mcdz92ou1yEBoRPMk7tFYXOsL0VDXlqdmR0uXs=
+
 importers:
 
   .:
@@ -100,6 +102,9 @@ importers:
 
   packages/oxlint-config:
     dependencies:
+      eslint-plugin-react-you-might-not-need-an-effect:
+        specifier: 1.4.0
+        version: 1.4.0
       oxlint:
         specifier: 1.97.0
         version: 1.97.0
@@ -1356,6 +1361,15 @@ packages:
     resolution: {integrity: sha512-WUj2qlxaQtO4g6Pq5c29GTcWGDyd8itL8zTlipgECz3JesAiiOKotd8JU6otB3PACgG6xkJUyVhboMS+bje/jA==}
     engines: {node: '>=6'}
 
+  eslint-plugin-react-you-might-not-need-an-effect@1.4.0:
+    resolution: {integrity: sha512-CacSIQlQaGxZUuR8CETSPdjKTm8UZbZ//pZITtano7FeVAP/FJuWo5HBb23PQnDYdkmKItRrsmElUSV7BDt+zA==}
+    engines: {node: '>=14.0.0'}
+    peerDependencies:
+      eslint: '>=8.40.0'
+    peerDependenciesMeta:
+      eslint:
+        optional: true
+
   estree-walker@3.0.3:
     resolution: {integrity: sha512-7RUKfXgSMMkzt6ZuXmqapOurLGPPfgj6l9uRZ7lRGolvk0y2yocc35LdcxKC5PQZdn2DMqioAQ2NoWcrTKmm6g==}
 
@@ -2574,6 +2588,8 @@ snapshots:
 
   escalade@3.2.0:
     optional: true
+
+  eslint-plugin-react-you-might-not-need-an-effect@1.4.0: {}
 
   estree-walker@3.0.3:
     dependencies:

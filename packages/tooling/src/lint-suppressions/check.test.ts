@@ -25,17 +25,19 @@ describe("checkSuppressionComments", () => {
     expect(problems[0]).toContain("needs a reason");
   });
 
-  it("rejects locked type-safety and comment rules with or without plugin prefix", () => {
+  it("rejects locked type-safety, comment, and React effect rules with or without plugin prefix", () => {
     const code = [
       `// ${OXLINT_DISABLE}-next-line typescript/no-explicit-any -- trying to bypass strict types`,
       `/* ${ESLINT_DISABLE} no-non-null-assertion -- trying to use bang operator */`,
       `// ${OXLINT_DISABLE}-next-line repo/no-comments -- trying to leave prose comment`,
+      `// ${OXLINT_DISABLE}-next-line react/set-state-in-effect -- trying to bypass React compiler rule`,
     ].join("\n");
     const problems = checkSuppressionComments("src/example.ts", code);
-    expect(problems).toHaveLength(3);
+    expect(problems).toHaveLength(4);
     expect(problems[0]).toContain("is locked");
     expect(problems[1]).toContain("is locked");
     expect(problems[2]).toContain("is locked");
+    expect(problems[3]).toContain("is locked");
   });
 });
 
@@ -59,12 +61,14 @@ describe("checkOxlintConfig", () => {
         "typescript/no-explicit-any": "off",
         'consistent-type-assertions': [0],
         "repo/no-comments": "allow",
+        "react/exhaustive-deps": "off",
       },
     });`;
     const problems = checkOxlintConfig("packages/ui/oxlint.config.ts", config);
-    expect(problems).toHaveLength(3);
+    expect(problems).toHaveLength(4);
     expect(problems[0]).toContain("no-explicit-any");
     expect(problems[1]).toContain("consistent-type-assertions");
     expect(problems[2]).toContain("repo/no-comments");
+    expect(problems[3]).toContain("exhaustive-deps");
   });
 });

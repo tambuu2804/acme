@@ -5,8 +5,11 @@ import { join, resolve } from "node:path";
 export const LOCKED_RULES: ReadonlySet<string> = new Set([
   "ban-ts-comment",
   "consistent-type-assertions",
+  "exhaustive-deps",
+  "exhaustive-effect-dependencies",
   "no-abusive-eslint-disable",
   "no-comments",
+  "no-deriving-state-in-effects",
   "no-explicit-any",
   "no-non-null-assertion",
   "no-unsafe-argument",
@@ -15,6 +18,7 @@ export const LOCKED_RULES: ReadonlySet<string> = new Set([
   "no-unsafe-member-access",
   "no-unsafe-return",
   "no-unsafe-type-assertion",
+  "set-state-in-effect",
   "switch-exhaustiveness-check",
 ]);
 
