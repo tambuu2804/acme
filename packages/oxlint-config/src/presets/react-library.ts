@@ -14,9 +14,12 @@ const reactRestrictionRules = {
   "react/button-has-type": "error",
   "react/no-danger": "error",
   "react/no-multi-comp": "error",
+  "react/no-unknown-property": "error",
   "react/only-export-components": ["error", { allowCompoundComponents: true }],
   "react/no-clone-element": "error",
   "react/no-react-children": "error",
+  "react/require-render-return": "error",
+  "react/unsupported-syntax": "error",
 } satisfies DummyRuleMap;
 
 const youMightNotNeedAnEffectRules = {

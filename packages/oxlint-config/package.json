@@ -13,6 +13,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@nkzw/oxlint-config": "4.2.1",
     "eslint-plugin-react-you-might-not-need-an-effect": "1.4.0",
     "oxlint": "1.97.0"
   },

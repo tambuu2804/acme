@@ -4,6 +4,9 @@ import { defineConfig } from "oxlint";
 import type { DummyRuleMap, OxlintConfig } from "oxlint";
 
 const repoPluginPath = fileURLToPath(new URL("../plugins/repo/index.ts", import.meta.url));
+const qualityPluginPath = fileURLToPath(
+  import.meta.resolve("@nkzw/oxlint-config/quality/index.js"),
+);
 
 const noiseRules = {
   "typescript/prefer-readonly-parameter-types": "off",
@@ -58,6 +61,7 @@ const nullAndConditionRules = {
 const signatureAndModuleRules = {
   "typescript/explicit-module-boundary-types": "error",
   "typescript/consistent-type-imports": "error",
+  "import/consistent-type-specifier-style": ["error", "prefer-top-level"],
   "import/no-cycle": "error",
 } satisfies DummyRuleMap;
 
@@ -87,17 +91,36 @@ const commentRules = {
 } satisfies DummyRuleMap;
 
 const structureAndHygieneRules = {
+  "oxc/bad-bitwise-operator": "error",
   "oxc/no-barrel-file": "error",
   "eslint/complexity": ["error", { max: 20 }],
+  "eslint/curly": "error",
   "eslint/no-console": "error",
   "eslint/no-empty": "error",
   "eslint/no-empty-function": "error",
   "eslint/no-alert": "error",
+  "eslint/no-regex-spaces": "error",
+  "eslint/no-useless-assignment": "error",
+  "eslint/prefer-object-has-own": "error",
+  "promise/no-return-in-finally": "error",
   "typescript/no-empty-object-type": "error",
   "typescript/no-import-type-side-effects": "error",
+  "typescript/no-require-imports": "error",
   "unicorn/prefer-node-protocol": "error",
+  "unicorn/prefer-structured-clone": "error",
   "unicorn/no-document-cookie": "error",
   "unicorn/no-process-exit": "error",
+} satisfies DummyRuleMap;
+
+const antiSlopQualityRules = {
+  "quality/no-array-filter-map": "error",
+  "quality/no-reduce-accumulator-copy": "error",
+  "quality/no-conditional-empty-object-spread": "error",
+  "quality/no-unknown-returns": "error",
+  "quality/no-unknown-type-aliases": "error",
+  "quality/no-unsafe-dictionary-type": "error",
+  "quality/no-reflect-apply": "error",
+  "quality/no-reflect-get": "error",
 } satisfies DummyRuleMap;
 
 export { defineConfig };
@@ -105,7 +128,7 @@ export type { OxlintConfig };
 
 export const baseConfig: OxlintConfig = defineConfig({
   plugins: ["typescript", "unicorn", "oxc", "import", "promise", "vitest"],
-  jsPlugins: [repoPluginPath],
+  jsPlugins: [repoPluginPath, qualityPluginPath],
   categories: {
     correctness: "error",
     suspicious: "error",
@@ -125,5 +148,6 @@ export const baseConfig: OxlintConfig = defineConfig({
     ...mustUseRules,
     ...commentRules,
     ...structureAndHygieneRules,
+    ...antiSlopQualityRules,
   },
 });

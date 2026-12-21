@@ -116,9 +116,14 @@ function collectBugfixHotspots(
     }
   }
 
-  return [...byFile.entries()]
-    .filter(([, hashes]) => hashes.length >= 2)
-    .map(([file, commitsList]) => ({ file, count: commitsList.length, commits: commitsList }))
+  const hotspots: BugfixHotspot[] = [];
+  for (const [file, commitsList] of byFile) {
+    if (commitsList.length >= 2) {
+      hotspots.push({ file, count: commitsList.length, commits: commitsList });
+    }
+  }
+
+  return hotspots
     .toSorted((a, b) => b.count - a.count || a.file.localeCompare(b.file))
     .slice(0, limit);
 }
@@ -158,9 +163,14 @@ function collectCoChangePairs(
     }
   }
 
-  return [...counts.values()]
-    .filter((entry) => entry.count >= 2)
-    .map((entry) => ({ files: entry.pair, count: entry.count }))
+  const pairs: CoChangePair[] = [];
+  for (const entry of counts.values()) {
+    if (entry.count >= 2) {
+      pairs.push({ files: entry.pair, count: entry.count });
+    }
+  }
+
+  return pairs
     .toSorted(
       (a, b) =>
         b.count - a.count ||
