@@ -1,6 +1,3 @@
-// Advisory staleness audit for project memory (`pnpm agent-memory:stale`).
-// Never fails CI/pre-commit on clock time; used during `memory-garden` passes to find active
-// notes whose coupled `paths:` files changed significantly since `verified_at` or exceeded age limits.
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { join, posix, resolve } from "node:path";
@@ -30,18 +27,21 @@ function isAuditableNote(file: string): boolean {
   return file.startsWith("docs/solutions/") && file.endsWith(".md");
 }
 
+function nextUtcDayIsoTimestamp(isoDate: string): string {
+  const nextDay = new Date(`${isoDate}T00:00:00Z`);
+  nextDay.setUTCDate(nextDay.getUTCDate() + 1);
+  return `${nextDay.toISOString().slice(0, 10)}T00:00:00Z`;
+}
+
 function countCommitsAfter(root: string, isoDate: string, matchedFiles: readonly string[]): number {
   if (matchedFiles.length === 0) {
     return 0;
   }
-  // Use next-day cutoff so commits on `verified_at` itself are not flagged as drift.
-  const nextDay = new Date(`${isoDate}T00:00:00Z`);
-  nextDay.setUTCDate(nextDay.getUTCDate() + 1);
-  const after = nextDay.toISOString().slice(0, 10);
+  const afterNextDay = nextUtcDayIsoTimestamp(isoDate);
 
   const output = execFileSync(
     "git",
-    ["log", `--after=${after}T00:00:00Z`, "--oneline", "--", ...matchedFiles],
+    ["log", `--after=${afterNextDay}`, "--oneline", "--", ...matchedFiles],
     { cwd: root, encoding: "utf8" },
   ).trim();
 
@@ -51,14 +51,12 @@ function countCommitsAfter(root: string, isoDate: string, matchedFiles: readonly
   return output.split("\n").length;
 }
 
-/** Computes days elapsed between an ISO `YYYY-MM-DD` date and `now`. */
 export function daysSince(isoDate: string, now: Date): number {
   const thenMs = Date.parse(`${isoDate}T00:00:00Z`);
   const nowDayMs = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
   return Math.max(0, Math.floor((nowDayMs - thenMs) / MS_PER_DAY));
 }
 
-/** Audits active notes under `docs/decisions/` and `docs/solutions/` for age or coupled-file churn. */
 export function auditStaleMemory(root: string, options: StaleAuditOptions): StaleEntry[] {
   const repoFiles = execFileSync(
     "git",

@@ -2,7 +2,7 @@
 
 This directory is the git-committed, human-browsable source of truth for `acme`. Every document uses standard relative Markdown links (never Obsidian-only `[[wikilinks]]`) so it renders identically on GitHub, in editors, and in Obsidian.
 
-Only `README.md` and `GLOSSARY.md` live at `docs/` root (enforced by `//#agent-memory:check`); place durable decisions in `decisions/`, experiential learnings in `solutions/`, and package-specific mechanics in the owning workspace's `AGENTS.md` or `README.md`.
+Markdown files across the repo are restricted to an explicit allowlist enforced by `//#agent-memory:check`: root and workspace-root `README.md`/`AGENTS.md`, `docs/README.md`, `docs/GLOSSARY.md`, `docs/decisions/NNNN-<slug>.md`, `docs/solutions/<category>/YYYY-MM-DD-<slug>.md`, and `.agents/skills/<name>/SKILL.md`. Do not commit scratch plans, notes, or summaries.
 
 ## Map
 

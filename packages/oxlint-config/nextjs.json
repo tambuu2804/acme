@@ -1,6 +1,0 @@
-{
-  // Next.js apps: React preset + Next.js rules.
-  "$schema": "../../node_modules/oxlint/configuration_schema.json",
-  "extends": ["./react-library.json"],
-  "plugins": ["nextjs"]
-}

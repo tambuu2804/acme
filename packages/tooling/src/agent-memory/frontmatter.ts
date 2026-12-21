@@ -1,11 +1,9 @@
-// Minimal zero-dependency YAML frontmatter and Markdown utilities for repo memory checks.
-
 export type FrontmatterValue =
   | { readonly kind: "string"; readonly value: string }
   | { readonly kind: "list"; readonly values: readonly string[] }
   | { readonly kind: "null" };
 
-export interface ParsedFrontmatter {
+interface ParsedFrontmatter {
   readonly data: Readonly<Record<string, FrontmatterValue>>;
   readonly endLine: number;
 }
@@ -61,11 +59,82 @@ function parseScalar(raw: string): FrontmatterValue {
   return { kind: "string", value: unquote(cleaned) };
 }
 
-/**
- * Parses a YAML frontmatter block (`--- ... ---`) at the top of a Markdown file. Supports scalar
- * strings, `null`, inline arrays, block sequences (`- item`), and folded/literal block scalars
- * (`>`, `>-`, `|`, `|-`).
- */
+function findFrontmatterEndIndex(lines: readonly string[]): number {
+  for (let index = 1; index < lines.length; index += 1) {
+    if (lines[index]?.trim() === "---") {
+      return index;
+    }
+  }
+  return -1;
+}
+
+function parseBlockScalar(
+  headerLines: readonly string[],
+  startIndex: number,
+  folded: boolean,
+): { readonly value: FrontmatterValue; readonly nextIndex: number } {
+  const blockLines: string[] = [];
+  let index = startIndex;
+
+  while (index < headerLines.length) {
+    const nextLine = headerLines[index] ?? "";
+    if (nextLine.trim() === "") {
+      blockLines.push("");
+      index += 1;
+      continue;
+    }
+    if (!nextLine.startsWith(" ") && !nextLine.startsWith("\t")) {
+      break;
+    }
+    blockLines.push(nextLine.trim());
+    index += 1;
+  }
+
+  return {
+    value: {
+      kind: "string",
+      value: folded ? blockLines.join(" ").trim() : blockLines.join("\n").trim(),
+    },
+    nextIndex: index,
+  };
+}
+
+function parseBlockSequence(
+  headerLines: readonly string[],
+  startIndex: number,
+): { readonly value: FrontmatterValue; readonly nextIndex: number } {
+  const items: string[] = [];
+  let index = startIndex;
+  let sawList = false;
+
+  while (index < headerLines.length) {
+    const nextLine = headerLines[index] ?? "";
+    const nextTrimmed = nextLine.trim();
+    if (nextTrimmed === "" || nextTrimmed.startsWith("#")) {
+      index += 1;
+      continue;
+    }
+    if (!nextLine.startsWith(" ") && !nextLine.startsWith("\t") && !nextTrimmed.startsWith("- ")) {
+      break;
+    }
+    if (nextTrimmed.startsWith("- ")) {
+      sawList = true;
+      const item = stripInlineComment(nextTrimmed.slice(2));
+      items.push(unquote(item));
+    }
+    index += 1;
+  }
+
+  return {
+    value: sawList ? { kind: "list", values: items } : { kind: "null" },
+    nextIndex: index,
+  };
+}
+
+function isBlockScalarMarker(rest: string): boolean {
+  return rest === ">" || rest === ">-" || rest === "|" || rest === "|-";
+}
+
 export function parseFrontmatter(content: string): FrontmatterParseResult {
   const normalized = content.replaceAll("\r\n", "\n");
   const lines = normalized.split("\n");
@@ -73,13 +142,7 @@ export function parseFrontmatter(content: string): FrontmatterParseResult {
     return { ok: true, frontmatter: null };
   }
 
-  let endIndex = -1;
-  for (let index = 1; index < lines.length; index += 1) {
-    if (lines[index]?.trim() === "---") {
-      endIndex = index;
-      break;
-    }
-  }
+  const endIndex = findFrontmatterEndIndex(lines);
   if (endIndex === -1) {
     return { ok: false, error: "unclosed YAML frontmatter block (missing closing `---`)" };
   }
@@ -107,58 +170,17 @@ export function parseFrontmatter(content: string): FrontmatterParseResult {
     const key = match.groups?.["key"] ?? "";
     const rest = (match.groups?.["rest"] ?? "").trim();
 
-    if (rest === ">" || rest === ">-" || rest === "|" || rest === "|-") {
-      const folded = rest.startsWith(">");
-      const blockLines: string[] = [];
-      index += 1;
-      while (index < headerLines.length) {
-        const nextLine = headerLines[index] ?? "";
-        if (nextLine.trim() === "") {
-          blockLines.push("");
-          index += 1;
-          continue;
-        }
-        if (!nextLine.startsWith(" ") && !nextLine.startsWith("\t")) {
-          break;
-        }
-        blockLines.push(nextLine.trim());
-        index += 1;
-      }
-      data[key] = {
-        kind: "string",
-        value: folded ? blockLines.join(" ").trim() : blockLines.join("\n").trim(),
-      };
+    if (isBlockScalarMarker(rest)) {
+      const parsed = parseBlockScalar(headerLines, index + 1, rest.startsWith(">"));
+      data[key] = parsed.value;
+      index = parsed.nextIndex;
       continue;
     }
 
     if (rest === "" || rest.startsWith("#")) {
-      const items: string[] = [];
-      index += 1;
-      let sawList = false;
-      while (index < headerLines.length) {
-        const nextLine = headerLines[index] ?? "";
-        const nextTrimmed = nextLine.trim();
-        if (nextTrimmed === "" || nextTrimmed.startsWith("#")) {
-          index += 1;
-          continue;
-        }
-        if (
-          !nextLine.startsWith(" ") &&
-          !nextLine.startsWith("\t") &&
-          !nextTrimmed.startsWith("- ")
-        ) {
-          break;
-        }
-        if (nextTrimmed.startsWith("- ")) {
-          sawList = true;
-          const item = stripInlineComment(nextTrimmed.slice(2));
-          items.push(unquote(item));
-          index += 1;
-          continue;
-        }
-        index += 1;
-      }
-      data[key] = sawList ? { kind: "list", values: items } : { kind: "null" };
+      const parsed = parseBlockSequence(headerLines, index + 1);
+      data[key] = parsed.value;
+      index = parsed.nextIndex;
       continue;
     }
 
@@ -175,7 +197,6 @@ export function parseFrontmatter(content: string): FrontmatterParseResult {
   };
 }
 
-/** Extracts a string value from parsed frontmatter, or `undefined` if absent/non-string. */
 export function getFrontmatterString(
   data: Readonly<Record<string, FrontmatterValue>>,
   key: string,
@@ -184,7 +205,6 @@ export function getFrontmatterString(
   return entry?.kind === "string" ? entry.value : undefined;
 }
 
-/** Validates a strict `YYYY-MM-DD` calendar date. */
 export function isValidIsoDate(value: string): boolean {
   const match = /^(?<year>\d{4})-(?<month>\d{2})-(?<day>\d{2})$/u.exec(value);
   if (match === null) {
@@ -202,10 +222,6 @@ export function isValidIsoDate(value: string): boolean {
   );
 }
 
-/**
- * Replaces fenced code blocks and inline code spans with spaces while preserving line breaks, so
- * link and hygiene scanners keep accurate line numbers without matching code examples.
- */
 export function stripMarkdownCode(content: string): string {
   const lines = content.replaceAll("\r\n", "\n").split("\n");
   const output: string[] = [];

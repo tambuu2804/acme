@@ -1,0 +1,10 @@
+{
+  "extends": "@repo/typescript-config/base.json",
+  "compilerOptions": {
+    "allowImportingTsExtensions": true,
+    "lib": ["es2024"],
+    "noEmit": true,
+    "types": ["node"]
+  },
+  "include": ["src", "oxlint.config.ts"]
+}

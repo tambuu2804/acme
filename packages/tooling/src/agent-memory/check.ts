@@ -1,11 +1,8 @@
-// Mechanical integrity and hygiene gate for agent-agnostic project memory (`//#agent-memory:check`).
-// Enforces boundaries from docs/decisions/0002-agent-agnostic-project-memory.md §6: docs/ root
-// cleanliness, AGENTS.md size budgets, minimal frontmatter on docs/decisions/ and docs/solutions/,
-// relative link validity, paths: code-coupling, AAIF Agent Skills spec compliance, and hygiene.
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { join, posix, relative, resolve } from "node:path";
 
+import { isAllowedMarkdownPath, isMarkdownFile } from "./allowlist.ts";
 import { getFrontmatterString, isValidIsoDate, parseFrontmatter } from "./frontmatter.ts";
 import type { FrontmatterValue } from "./frontmatter.ts";
 import { checkLinksAndHygiene, resolveLinkTarget } from "./hygiene.ts";
@@ -30,10 +27,6 @@ const ALLOWED_SKILL_KEYS: ReadonlySet<string> = new Set([
 ]);
 
 const VALID_STATUSES: ReadonlySet<string> = new Set(["active", "superseded", "deprecated"]);
-const ALLOWED_DOCS_ROOT_FILES: ReadonlySet<string> = new Set([
-  "docs/README.md",
-  "docs/GLOSSARY.md",
-]);
 
 export interface MemoryCheckContext {
   readonly root: string;
@@ -214,23 +207,21 @@ function checkSkillFile(file: string, content: string): string[] {
   return problems;
 }
 
-function isDisallowedDocsRootFile(file: string): boolean {
-  return /^docs\/[^/]+\.md$/u.test(file) && !ALLOWED_DOCS_ROOT_FILES.has(file);
-}
+export { isAllowedMarkdownPath, isMarkdownFile } from "./allowlist.ts";
 
-/** Validates a single memory/doc/skill file against all applicable boundaries. */
 export function checkMemoryFile(
   file: string,
   content: string,
   context: MemoryCheckContext,
 ): string[] {
+  if (isMarkdownFile(file) && !isAllowedMarkdownPath(file)) {
+    return [
+      `${file}: disallowed Markdown path; allowed paths are README.md, AGENTS.md, apps|packages/<pkg>/{README,AGENTS}.md, docs/{README,GLOSSARY}.md, docs/decisions/NNNN-<slug>.md, docs/solutions/<category>/YYYY-MM-DD-<slug>.md, and .agents/skills/<name>/SKILL.md (do not commit scratch plans, notes, or summaries)`,
+    ];
+  }
+
   const problems: string[] = [];
 
-  if (isDisallowedDocsRootFile(file)) {
-    problems.push(
-      `${file}: stray file in docs/ root (only README.md and GLOSSARY.md are allowed); move into docs/decisions/, docs/solutions/<category>/, or the owning package AGENTS.md/README.md`,
-    );
-  }
   if (file === "AGENTS.md" || file.endsWith("/AGENTS.md")) {
     problems.push(...checkAgentsBudget(file, content));
   }
@@ -247,7 +238,6 @@ export function checkMemoryFile(
   return problems;
 }
 
-/** Runs all project-memory checks across the Git repository at `root`. */
 export function checkRepoMemory(root: string): string[] {
   const repoFiles = execFileSync(
     "git",
@@ -264,7 +254,7 @@ export function checkRepoMemory(root: string): string[] {
   const problems: string[] = [];
 
   for (const file of repoFiles) {
-    if (!isMemoryDoc(file)) {
+    if (!isMarkdownFile(file)) {
       continue;
     }
     const content = readFileSync(join(root, file), "utf8");

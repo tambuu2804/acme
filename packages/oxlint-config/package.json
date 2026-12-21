@@ -2,5 +2,25 @@
   "name": "@repo/oxlint-config",
   "version": "0.0.0",
   "private": true,
-  "license": "MIT"
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    "./base": "./src/presets/base.ts",
+    "./nextjs": "./src/presets/nextjs.ts",
+    "./react-library": "./src/presets/react-library.ts"
+  },
+  "scripts": {
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@nkzw/oxlint-config": "4.2.1",
+    "eslint-plugin-react-you-might-not-need-an-effect": "1.4.0",
+    "oxlint": "1.97.0"
+  },
+  "devDependencies": {
+    "@repo/typescript-config": "workspace:*",
+    "@types/node": "26.4.1",
+    "typescript": "7.1.1-rc",
+    "vitest": "5.1.2"
+  }
 }

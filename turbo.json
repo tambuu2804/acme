@@ -35,6 +35,7 @@
         "//#lint",
         "//#format",
         "//#boundaries",
+        "//#knip",
         "//#typecheck",
         "//#lint:suppressions",
         "//#agent-memory:check"
@@ -44,6 +45,9 @@
       "dependsOn": ["//#lint:fix", "//#format:fix"]
     },
     "//#boundaries": {
+      "cache": false
+    },
+    "//#knip": {
       "cache": false
     },
     "//#typecheck": {

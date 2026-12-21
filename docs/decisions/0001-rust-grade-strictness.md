@@ -1,9 +1,9 @@
 ---
 status: active
-verified_at: 2026-12-15
+verified_at: 2026-12-18
 paths:
-  - ".oxlintrc.json"
-  - ".oxfmtrc.json"
+  - "oxlint.config.ts"
+  - "oxfmt.config.ts"
   - ".githooks/pre-commit"
   - "packages/typescript-config/**"
   - "packages/oxlint-config/**"
@@ -26,6 +26,7 @@ State as of 2026-12-14. Toolchain: TypeScript 7.1.1-rc, `tsrs` 7.1.0-rc.3, `oxli
 | `//#lint`               | `oxlint .`                                        | `cargo clippy -D warnings` (lint and type-check in one run)        |
 | `//#typecheck`          | `tsrs --noEmit -p <each workspace>`               | `cargo check`. Covers files oxlint skips, such as `next.config.js` |
 | `//#boundaries`         | `turbo boundaries`                                | Crate dependency graph                                             |
+| `//#knip`               | `knip --treat-config-hints-as-errors`             | `dead_code` / unused exports, files, and dependencies              |
 | `//#format`             | `oxfmt --check`                                   | `cargo fmt --check`                                                |
 | `//#lint:suppressions`  | `packages/tooling/src/lint-suppressions/check.ts` | `#![forbid]` + `clippy::allow_attributes_without_reason` (§2)      |
 | `//#agent-memory:check` | `packages/tooling/src/agent-memory/check.ts`      | Mechanical integrity for `AGENTS.md`, `docs/`, `.agents/skills/`   |
@@ -41,23 +42,23 @@ State as of 2026-12-14. Toolchain: TypeScript 7.1.1-rc, `tsrs` 7.1.0-rc.3, `oxli
 
 ## Mapping
 
-| Rust mechanism                                 | Prevents                   | Enforced here by                                                                                                                                 | Status                         |
-| ---------------------------------------------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------ |
-| `Option<T>`, no null                           | Null derefs                | `strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `no-non-null-assertion`, `strict-boolean-expressions`                        | on                             |
-| `Result` + `?`                                 | Hidden error paths         | Discriminated-union results by convention; Effect evaluated (§3)                                                                                 | convention                     |
-| `#[must_use]`                                  | Dropped results            | `no-floating-promises`, `no-misused-promises` (Promises only)                                                                                    | partial                        |
-| Exhaustive `match` (E0004)                     | Unhandled variants         | `switch-exhaustiveness-check` with no `default` loophole, `noFallthroughCasesInSwitch`, `noImplicitReturns`                                      | on                             |
-| No implicit `any` or coercion                  | Type confusion             | `noImplicitAny`, `no-explicit-any`, `no-unsafe-*`, `restrict-plus-operands`, `restrict-template-expressions`                                     | on                             |
-| `serde` at boundaries                          | Unchecked external data    | `JSON.parse` banned; `no-unsafe-*` on `any` results. No schema library chosen yet (Effect Schema in §3)                                          | partial                        |
-| Newtypes                                       | Mixing IDs and units       | Brand + type predicate (§4)                                                                                                                      | convention                     |
-| `let` vs `let mut`                             | Accidental mutation        | `prefer-const`, `no-var`, `no-param-reassign` (`props: true`), `prefer-readonly`                                                                 | partial: `readonly` is shallow |
-| Traits + explicit wiring                       | Hidden dependencies        | Explicit parameters; Effect `R` channel evaluated (§3)                                                                                           | convention                     |
-| `pub` / `pub(crate)`                           | Reaching into internals    | Explicit `package.json` `exports`; `isolatedDeclarations` and `explicit-module-boundary-types` for signatures                                    | on                             |
-| Crate graph, no cycles                         | Coupling and cycles        | `turbo boundaries` + tags, `import/no-cycle`                                                                                                     | on                             |
-| `#![forbid(unsafe_code)]`, `unsafe` + `SAFETY` | Unaudited holes            | Ban `as`, `!`, `@ts-ignore`, `@ts-nocheck`, blanket disables; every suppression names its rule and a `-- reason`; locked rules can't be disabled | on (`//#lint:suppressions`)    |
-| `Cargo.lock` + `--locked`                      | Non-reproducible builds    | `pnpm-lock.yaml`, exact pins for every tool, pnpm `minimumReleaseAge` policy                                                                     | on; no CI yet                  |
-| `cargo test`, doctests                         | Regressions                | Vitest per package; `expectTypeOf` type tests checked by `tsrs`                                                                                  | partial: `ui` & `tooling`      |
-| Sound types, ownership                         | Aliasing and variance bugs | Not achievable (§7)                                                                                                                              | gap                            |
+| Rust mechanism                                 | Prevents                   | Enforced here by                                                                                                                                 | Status                                    |
+| ---------------------------------------------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------- |
+| `Option<T>`, no null                           | Null derefs                | `strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `no-non-null-assertion`, `strict-boolean-expressions`                        | on                                        |
+| `Result` + `?`                                 | Hidden error paths         | Discriminated-union results by convention; Effect evaluated (§3)                                                                                 | convention                                |
+| `#[must_use]`                                  | Dropped results            | `no-floating-promises`, `no-misused-promises` (Promises only)                                                                                    | partial                                   |
+| Exhaustive `match` (E0004)                     | Unhandled variants         | `switch-exhaustiveness-check` with no `default` loophole, `noFallthroughCasesInSwitch`, `noImplicitReturns`                                      | on                                        |
+| No implicit `any` or coercion                  | Type confusion             | `noImplicitAny`, `no-explicit-any`, `no-unsafe-*`, `restrict-plus-operands`, `restrict-template-expressions`                                     | on                                        |
+| `serde` at boundaries                          | Unchecked external data    | `JSON.parse` banned; `no-unsafe-*` on `any` results. No schema library chosen yet (Effect Schema in §3)                                          | partial                                   |
+| Newtypes                                       | Mixing IDs and units       | Brand + type predicate (§4)                                                                                                                      | convention                                |
+| `let` vs `let mut`                             | Accidental mutation        | `prefer-const`, `no-var`, `no-param-reassign` (`props: true`), `prefer-readonly`                                                                 | partial: `readonly` is shallow            |
+| Traits + explicit wiring                       | Hidden dependencies        | Explicit parameters; Effect `R` channel evaluated (§3)                                                                                           | convention                                |
+| `pub` / `pub(crate)`                           | Reaching into internals    | Explicit `package.json` `exports`; `isolatedDeclarations` and `explicit-module-boundary-types` for signatures                                    | on                                        |
+| Crate graph, no cycles                         | Coupling and cycles        | `turbo boundaries` + tags, `import/no-cycle`                                                                                                     | on                                        |
+| `#![forbid(unsafe_code)]`, `unsafe` + `SAFETY` | Unaudited holes            | Ban `as`, `!`, `@ts-ignore`, `@ts-nocheck`, blanket disables; every suppression names its rule and a `-- reason`; locked rules can't be disabled | on (`//#lint:suppressions`)               |
+| `Cargo.lock` + `--locked`                      | Non-reproducible builds    | `pnpm-lock.yaml`, exact pins for every tool, pnpm `minimumReleaseAge` policy                                                                     | on; no CI yet                             |
+| `cargo test`, doctests                         | Regressions                | Vitest per package; `expectTypeOf` type tests checked by `tsrs`                                                                                  | partial: `ui`, `tooling`, `oxlint-config` |
+| Sound types, ownership                         | Aliasing and variance bugs | Not achievable (§7)                                                                                                                              | gap                                       |
 
 ## 1. tsconfig (`packages/typescript-config/base.json`)
 
@@ -84,7 +85,7 @@ State as of 2026-12-14. Toolchain: TypeScript 7.1.1-rc, `tsrs` 7.1.0-rc.3, `oxli
 
 ## 2. Oxlint (`@repo/oxlint-config`)
 
-Rules live in `packages/oxlint-config` (`base.json` → `react-library.json` → `nextjs.json`), mirroring `@repo/typescript-config`; each workspace's `.oxlintrc.json` extends one preset (layout and inheritance rules in [packages/oxlint-config/AGENTS.md](../../packages/oxlint-config/AGENTS.md)). In `base.json`, `correctness`/`suspicious` are `error` and `perf`/`pedantic` are `warn` (an error under `denyWarnings`). The `restriction` category is **cherry-picked**, as Clippy advises: "It is **not** recommended to enable the whole group" ([Clippy lints](https://doc.rust-lang.org/clippy/lints.html)). Enabling all of `restriction` here gives 62 errors, many self-contradictory for Next.js (`import/no-default-export` against `page.tsx`).
+Rules live in `packages/oxlint-config/src/presets/` (`base.ts` → `react-library.ts` → `nextjs.ts`, exported via `@repo/oxlint-config/{base,react-library,nextjs}`); each workspace's `oxlint.config.ts` extends one preset object (layout and inheritance rules in [packages/oxlint-config/AGENTS.md](../../packages/oxlint-config/AGENTS.md)). In `base.ts`, `correctness`/`suspicious` are `error` and `perf`/`pedantic` are `warn` (an error under `denyWarnings`), and rule groups are named `satisfies DummyRuleMap` objects so the config stays self-descriptive without comments. The `restriction` category is **cherry-picked**, as Clippy advises: "It is **not** recommended to enable the whole group" ([Clippy lints](https://doc.rust-lang.org/clippy/lints.html)). Enabling all of `restriction` here gives 62 errors, many self-contradictory for Next.js (`import/no-default-export` against `page.tsx`).
 
 Rules added beyond the categories:
 
@@ -94,18 +95,21 @@ Rules added beyond the categories:
   - `consistent-type-assertions` with `assertionStyle: "never"` bans `as`. `as const` is still allowed.
   - `ban-ts-comment` allows `@ts-expect-error` only with a description, and bans `@ts-ignore`/`@ts-nocheck`.
   - `unicorn/no-abusive-eslint-disable` requires a disable to name its rule.
-  - **`//#lint:suppressions`** (`packages/tooling/src/lint-suppressions/check.ts`) covers what no rule can. Every `oxlint-disable*`/`eslint-disable*` comment must name its rules and give a `-- reason` of 10+ characters, like `clippy::allow_attributes_without_reason`. **Locked** rules can't be disabled by comment or set to `"off"` in any `.oxlintrc.json` or preset, like `#![forbid]`: `no-explicit-any`, `no-non-null-assertion`, `consistent-type-assertions`, `ban-ts-comment`, `no-abusive-eslint-disable`, `no-unsafe-*`, `switch-exhaustiveness-check`. The list lives in the script.
+  - **`//#lint:suppressions`** (`packages/tooling/src/lint-suppressions/check.ts`) covers what no rule can. Every `oxlint-disable*`/`eslint-disable*` comment must name its rules and give a `-- reason` of 10+ characters, like `clippy::allow_attributes_without_reason`. **Locked** rules can't be disabled by comment or set to `"off"`/`"allow"`/`0` in any `oxlint.config.ts`, `.oxlintrc.json`, or preset, like `#![forbid]`: `no-explicit-any`, `no-non-null-assertion`, `consistent-type-assertions`, `ban-ts-comment`, `no-abusive-eslint-disable`, `no-comments`, `no-unsafe-*`, `switch-exhaustiveness-check`, `set-state-in-effect`, `no-deriving-state-in-effects`, `exhaustive-deps`, `exhaustive-effect-dependencies`. The list lives in the script.
+- **Code comments (`repo/no-comments`):** custom Oxlint JS plugin in `packages/oxlint-config/src/plugins/repo/` (locked in `LOCKED_RULES`). Rejects non-directive comments across all JS/TS files (including tests, `oxlint.config.ts`, `oxfmt.config.ts`, and `packages/oxlint-config/src/presets/*.ts`) so code stays self-descriptive as the single source of truth. Allows only audited tool directives (`oxlint-disable*`/`eslint-disable*`, prose-free `oxlint-enable`/`eslint-enable`, `@ts-expect-error`, strict triple-slash `<reference ... />`, shebangs, and single-tag `/** @type { ... } */` in `.js`/`.mjs`/`.cjs` files such as `next.config.js`).
 - **Exhaustiveness:** `switch-exhaustiveness-check` with `allowDefaultCaseForExhaustiveSwitch: false`, `considerDefaultExhaustiveForUnions: false` and `requireDefaultForNonUnion: true`. A `default` cannot hide a missing union member, which is stricter than Rust's `_ =>`.
 - **Conditions:** `no-unnecessary-condition` (a `nursery` rule, so re-check on oxlint upgrades) and `use-unknown-in-catch-callback-variable`.
-- **Signatures and modules:** `explicit-module-boundary-types`, `consistent-type-imports`, `import/no-cycle`.
+- **Signatures and modules:** `explicit-module-boundary-types`, `consistent-type-imports`, `import/consistent-type-specifier-style` (`prefer-top-level`), `import/no-cycle`.
 - **Mutability:** `prefer-const`, `no-var`, `no-param-reassign` with `props: true`, and `prefer-readonly`.
 - **Numbers:** `no-implicit-coercion` (no `+str`, `!!x`), `unicorn/prefer-number-properties` (`Number.isNaN`, `Number.parseInt`), `prefer-reduce-type-parameter`. `radix` and `no-loss-of-precision` come from the categories.
 - **Must-use:** `no-floating-promises` with `checkThenables: true` also flags dropped `PromiseLike` values, not only `Promise`s.
-- **Tests:** the `vitest` plugin is in `base.json`.
+- **Structure & hygiene (native `restriction` cherry-picks):** `oxc/bad-bitwise-operator`, `oxc/no-barrel-file`, `eslint/complexity` (`max: 20`), `eslint/curly`, `eslint/no-console`, `eslint/no-empty`, `eslint/no-empty-function`, `eslint/no-alert`, `eslint/no-regex-spaces`, `eslint/no-useless-assignment`, `eslint/prefer-object-has-own`, `promise/no-return-in-finally`, `typescript/no-empty-object-type`, `typescript/no-import-type-side-effects`, `typescript/no-require-imports`, `unicorn/prefer-node-protocol`, `unicorn/prefer-structured-clone`, `unicorn/no-document-cookie`, `unicorn/no-process-exit`.
+- **Anti-slop quality plugin (`@nkzw/oxlint-config/quality/index.js`):** loads only the maintained `quality/*` JS plugin (upstream home of `dmmulroy/anti-slop` used by `@cloudflare/oxlint-config`, without adopting `@cloudflare`/`@nkzw`'s preset overrides that relax test-file type safety or disable Oxlint categories). Enables the 8 non-overlapping rules Cloudflare keeps on: `quality/no-array-filter-map`, `quality/no-reduce-accumulator-copy`, `quality/no-conditional-empty-object-spread`, `quality/no-unknown-returns`, `quality/no-unknown-type-aliases`, `quality/no-unsafe-dictionary-type`, `quality/no-reflect-apply`, `quality/no-reflect-get`. (`no-chained-type-assertions` and `no-widen-then-assert` are already superseded by `assertionStyle: "never"`; `no-known-value-widening` and `no-object-parameters` stay off matching Cloudflare.)
+- **Tests:** the `vitest` plugin is in `base.ts`.
 - **Variance:** `method-signature-style: property`. `strictFunctionTypes` "only applies to functions written in _function_ syntax" ([TSConfig](https://www.typescriptlang.org/tsconfig/#strictFunctionTypes)).
-- **Presets:** `react-library.json` adds the `react` and `jsx-a11y` plugins; `nextjs.json` adds `nextjs`.
+- **Presets:** `react-library.ts` adds the `react` and `jsx-a11y` plugins, `react/button-has-type`, `react/no-danger`, `react/no-multi-comp`, `react/no-unknown-property`, `react/only-export-components` (`allowCompoundComponents: true`), `react/no-clone-element`, `react/no-react-children`, `react/require-render-return`, `react/unsupported-syntax`, and all 9 `eslint-plugin-react-you-might-not-need-an-effect` rules via `jsPlugins`, backed by locked native React Compiler Effect rules (`set-state-in-effect`, `no-deriving-state-in-effects`, `exhaustive-deps`, `exhaustive-effect-dependencies`). Per-app `useEffect` bans (`eslint/no-restricted-imports`) can be added in an app's own `oxlint.config.ts` once shared UI primitives exist. `nextjs.ts` adds `nextjs` and allowlists Next.js route exports (`metadata`, `generateMetadata`, `viewport`, `dynamic`, `revalidate`, etc.) in `react/only-export-components`.
 
-Not available in oxlint 1.97: `no-restricted-syntax`, and type-aware JS plugins. Oxc's [JS plugins docs](https://oxc.rs/docs/guide/usage/linter/js-plugins.html) list type-aware rules as unsupported, so `eslint-plugin-neverthrow` and similar can't run.
+Not available in oxlint 1.97: `no-restricted-syntax`, and type-aware JS plugins. AST-only JS plugins work natively on Node 24 (`packages/oxlint-config/src/plugins/repo/`, and future `ddd/` syntactic rules), while Oxc's [JS plugins docs](https://oxc.rs/docs/guide/usage/linter/js-plugins.html) still list type-aware rules as unsupported, so `eslint-plugin-neverthrow` and similar can't run.
 
 ## 3. Errors as values
 
@@ -158,9 +162,8 @@ Not available in oxlint 1.97: `no-restricted-syntax`, and type-aware JS plugins.
 1. Root `devDependencies`: `"@effect/tsgo"` at a version whose README "Supported Package Versions" lists the pinned `tsrs` and `oxlint`. Add it to the lockstep set in [2026-12-14-toolchain-and-dependency-gotchas.md](../solutions/build-and-tooling/2026-12-14-toolchain-and-dependency-gotchas.md).
 2. Scripts: `"lint": "effect-tsgo oxlint ."`, `"lint:fix": "effect-tsgo oxlint --fix ."`. Use `effect-tsgo oxlint` in `lint:file` too. Avoid `effect-tsgo patch` under pnpm, because it rewrites `node_modules`.
 3. Oxlint config:
-   - in `packages/oxlint-config/base.json`, extend `../../node_modules/@effect/tsgo/oxlint-presets/recommended.json` and add `"effecttsgo"` to `plugins` (plugins are unioned through `extends`, so the other presets inherit it)
-   - point `$schema` at `@effect/tsgo/oxlint-schema.json`
-   - turn `eslint/max-classes-per-file` off in the Effect workspace's own `.oxlintrc.json` (or in an override, for a folder inside an app)
+   - in `packages/oxlint-config/src/presets/base.ts` (or a dedicated `domain.ts` preset), import/extend `@effect/tsgo`'s recommended preset and add `"effecttsgo"` to `plugins` (plugins are unioned through `extends`, so inheriting presets pick it up)
+   - turn `eslint/max-classes-per-file` off in the Effect workspace's own `oxlint.config.ts` (or in an override, for a folder inside an app)
    - consider `effecttsgo/global-json`, `process-env` and `try-catch-in-effect-gen` (names verified, not run).
 4. Choose **one** home for Effect code:
    - a package such as `packages/domain` (tagged `internal`, `exports` only the edge adapters), shared by both apps; or
@@ -337,7 +340,7 @@ These are not obvious from the rules, and each was probed:
   - `tsrs` ports one TypeScript version (`tsrs --version`). No tsrs release targets TS 7.0, hence TS 7.1.1-rc.
   - `tsrs` stays at rc.3 (same TypeScript commit as rc.4) so Effect can be adopted without changing tool versions (§3).
 - **Release age.** pnpm's `minimumReleaseAge` rejects packages published too recently. `pnpm install` can add `minimumReleaseAgeExclude` entries to `pnpm-workspace.yaml` on its own; review that file after installs, and prefer an older supported version over an exemption.
-- Every tool (`typescript`, `tsrs`, `oxlint`, `oxfmt`, `turbo`, `vitest`) is pinned exactly.
+- Every tool (`typescript`, `tsrs`, `oxlint`, `oxfmt`, `turbo`, `vitest`, `knip`) is pinned exactly.
 
 ## 7. Gaps
 

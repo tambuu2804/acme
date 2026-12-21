@@ -1,4 +1,3 @@
-// Relative link, wikilink, hidden-Unicode, local-path, and secret hygiene checks for memory docs.
 import { existsSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 
@@ -51,10 +50,6 @@ function checkHiddenUnicode(file: string, content: string): string[] {
   return problems;
 }
 
-/**
- * Resolves a Markdown link target to an absolute filesystem path, or `null` for external/anchor
- * links.
- */
 export function resolveLinkTarget(root: string, file: string, rawTarget: string): string | null {
   const trimmed = rawTarget.trim();
   const unwrapped =
@@ -79,7 +74,6 @@ export function resolveLinkTarget(root: string, file: string, rawTarget: string)
   return resolve(dirname(join(root, file)), decoded);
 }
 
-/** Checks relative link integrity, Obsidian wikilinks, local paths, hidden Unicode, and secrets. */
 export function checkLinksAndHygiene(root: string, file: string, content: string): string[] {
   const problems = checkHiddenUnicode(file, content);
 

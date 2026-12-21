@@ -1,3 +1,9 @@
 packages:
   - "apps/*"
   - "packages/*"
+
+packageExtensions:
+  eslint-plugin-react-you-might-not-need-an-effect:
+    peerDependenciesMeta:
+      eslint:
+        optional: true

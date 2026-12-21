@@ -1,7 +1,3 @@
-// Deterministic Git & memory-staleness signal harvester (`pnpm agent-memory:harvest`).
-// Pre-digests recent commits into a compact, bounded shortlist (stale notes, reverts, bugfix
-// hotspots, and cross-directory co-change pairs) so `memory-garden` bots spend tokens on judgment
-// rather than paging through raw `git log`.
 import { execFileSync } from "node:child_process";
 import { dirname, resolve } from "node:path";
 
@@ -59,7 +55,6 @@ export interface HarvestOptions {
   readonly now: Date;
 }
 
-/** Parses `git log --name-only --pretty=format:%x1e%h%x1f%cs%x1f%s` output into commit records. */
 export function parseGitLog(raw: string): CommitRecord[] {
   const commits: CommitRecord[] = [];
   const chunks = raw.split(RECORD_SEP);
@@ -89,12 +84,10 @@ export function parseGitLog(raw: string): CommitRecord[] {
   return commits;
 }
 
-/** Returns true if a commit subject looks like a revert. */
 export function isRevertCommit(subject: string): boolean {
   return REVERT_SUBJECT.test(subject);
 }
 
-/** Returns true if a commit subject looks like a bugfix/hotfix (excluding reverts). */
 export function isBugfixCommit(subject: string): boolean {
   return !isRevertCommit(subject) && BUGFIX_SUBJECT.test(subject);
 }
@@ -123,9 +116,14 @@ function collectBugfixHotspots(
     }
   }
 
-  return [...byFile.entries()]
-    .filter(([, hashes]) => hashes.length >= 2)
-    .map(([file, commitsList]) => ({ file, count: commitsList.length, commits: commitsList }))
+  const hotspots: BugfixHotspot[] = [];
+  for (const [file, commitsList] of byFile) {
+    if (commitsList.length >= 2) {
+      hotspots.push({ file, count: commitsList.length, commits: commitsList });
+    }
+  }
+
+  return hotspots
     .toSorted((a, b) => b.count - a.count || a.file.localeCompare(b.file))
     .slice(0, limit);
 }
@@ -165,9 +163,14 @@ function collectCoChangePairs(
     }
   }
 
-  return [...counts.values()]
-    .filter((entry) => entry.count >= 2)
-    .map((entry) => ({ files: entry.pair, count: entry.count }))
+  const pairs: CoChangePair[] = [];
+  for (const entry of counts.values()) {
+    if (entry.count >= 2) {
+      pairs.push({ files: entry.pair, count: entry.count });
+    }
+  }
+
+  return pairs
     .toSorted(
       (a, b) =>
         b.count - a.count ||
@@ -177,7 +180,6 @@ function collectCoChangePairs(
     .slice(0, options.limit);
 }
 
-/** Extracts reverts, bugfix hotspots, and cross-directory co-change pairs from commit records. */
 export function analyzeCommits(
   commits: readonly CommitRecord[],
   options: AnalyzeOptions,
@@ -194,7 +196,6 @@ export function analyzeCommits(
   return { reverts, bugfixHotspots, coChangePairs };
 }
 
-/** Runs the full deterministic harvest across a Git repository. */
 export function harvestMemorySignals(root: string, options: HarvestOptions): HarvestReport {
   const sinceDate = new Date(options.now.getTime() - options.days * 86_400_000);
   const sinceIso = sinceDate.toISOString();
@@ -230,7 +231,6 @@ function formatSection(title: string, items: readonly string[]): string {
   return `## ${title} (${String(items.length)})\n${body}`;
 }
 
-/** Renders a compact, bounded text report for human or `memory-garden` consumption. */
 export function formatHarvestReport(report: HarvestReport): string {
   const sections = [
     `# Memory Harvest (last ${String(report.days)}d, ${String(report.totalCommits)} commits scanned)`,
