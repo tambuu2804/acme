@@ -12,7 +12,7 @@ description: >-
 
 ## Completion criteria
 
-- **Harvest deterministic signals first:** run `pnpm agent-memory:harvest`
+- **Harvest deterministic signals first:** run `bun run agent-memory:harvest`
   (pass `--days=N` if the window differs from 14 days) to collect stale memory
   notes, reverts, bugfix hotspots, and cross-directory co-change pairs without
   scanning raw `git log` manually. Supplement with CI retry logs, bot friction
@@ -30,7 +30,7 @@ description: >-
   over-prescriptive prose from `AGENTS.md` and `.agents/skills/` that current
   frontier models no longer need.
 - **Human-gated control-plane PR:** leave all changes in a single reviewable
-  branch/PR with `pnpm check` passing—never auto-merge changes to `AGENTS.md`,
+  branch/PR with `bun run check` passing—never auto-merge changes to `AGENTS.md`,
   `.agents/skills/`, or `docs/` directly to `main`.
 
 ## Guardrails

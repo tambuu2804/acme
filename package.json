@@ -1,6 +1,10 @@
 {
   "name": "acme",
   "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
   "type": "module",
   "scripts": {
     "prepare": "git config core.hooksPath .githooks",
@@ -9,15 +13,15 @@
     "lint": "oxlint .",
     "lint:fix": "oxlint --fix .",
     "lint:file": "oxlint --format=agent",
-    "lint:suppressions": "pnpm --filter @repo/tooling lint:suppressions",
+    "lint:suppressions": "bun --filter @repo/tooling lint:suppressions",
     "format": "oxfmt --check",
     "format:fix": "oxfmt .",
     "boundaries": "turbo boundaries",
     "knip": "knip --treat-config-hints-as-errors --no-progress",
     "typecheck": "tsrs --noEmit -p apps/web && tsrs --noEmit -p apps/docs && tsrs --noEmit -p packages/ui && tsrs --noEmit -p packages/tooling && tsrs --noEmit -p packages/oxlint-config",
-    "agent-memory:check": "pnpm --filter @repo/tooling agent-memory:check",
-    "agent-memory:harvest": "pnpm --filter @repo/tooling agent-memory:harvest",
-    "agent-memory:stale": "pnpm --filter @repo/tooling agent-memory:stale",
+    "agent-memory:check": "bun --filter @repo/tooling agent-memory:check",
+    "agent-memory:harvest": "bun --filter @repo/tooling agent-memory:harvest",
+    "agent-memory:stale": "bun --filter @repo/tooling agent-memory:stale",
     "check": "turbo run quality test",
     "check:fix": "turbo run quality:fix",
     "test": "turbo run test"
@@ -32,7 +36,17 @@
     "typescript": "7.1.1-rc"
   },
   "engines": {
-    "node": ">=24"
+    "bun": ">=1.5.0",
+    "node": ">=26"
   },
-  "packageManager": "pnpm@11.25.0"
+  "packageManager": "bun@1.5.0",
+  "packageExtensions": {
+    "eslint-plugin-react-you-might-not-need-an-effect": {
+      "peerDependenciesMeta": {
+        "eslint": {
+          "optional": true
+        }
+      }
+    }
+  }
 }

@@ -20,4 +20,4 @@ Markdown files across the repo are restricted to an explicit allowlist enforced 
 - **Claude Code users:**
   - Claude Code 2.1.277+ reads root [AGENTS.md](../AGENTS.md) natively only when no `CLAUDE.md` or `CLAUDE.local.md` exists. If you add a personal `CLAUDE.local.md`, set `instructionFiles: "claude-md-and-agents-md"` in `~/.claude/settings.json`.
   - Until Claude Code natively discovers `.agents/skills/`, optionally symlink it locally and exclude it from Git: `mkdir -p .claude && ln -s ../.agents/skills .claude/skills` (add `.claude/` to `.git/info/exclude`).
-- Integrity checks run on every commit via `pnpm check` (`//#agent-memory:check`); run `pnpm agent-memory:harvest` (or `pnpm agent-memory:stale`) during gardening passes.
+- Integrity checks run on every commit via `bun run check` (`//#agent-memory:check`); run `bun run agent-memory:harvest` (or `bun run agent-memory:stale`) during gardening passes.
