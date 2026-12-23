@@ -1,6 +1,6 @@
 ---
 status: active
-verified_at: 2026-12-18
+verified_at: 2026-12-23
 paths:
   - "oxlint.config.ts"
   - "oxfmt.config.ts"
@@ -15,11 +15,11 @@ paths:
 
 This repo aims to catch agent mistakes at check time, the way `rustc` and Clippy do. This note is the single source of truth for **what is enforced, why, what was evaluated but not adopted (Effect, §3), and where TypeScript still falls short**. Read it before loosening any tsconfig flag, oxlint rule or boundary tag. Day-to-day coding rules live in [AGENTS.md](../../AGENTS.md); tool mechanics live in [packages/oxlint-config/AGENTS.md](../../packages/oxlint-config/AGENTS.md).
 
-State as of 2026-12-14. Toolchain: TypeScript 7.1.1-rc, `tsrs` 7.1.0-rc.3, `oxlint` 1.97.0 (type-aware, `typeCheck`, `denyWarnings`), `oxfmt` 0.82.0, Turborepo 2.11.14, pnpm 11.25, Next.js 16.3.8.
+State as of 2026-12-23. Toolchain: TypeScript 7.1.1-rc, `tsrs` 7.1.0-rc.3, `oxlint` 1.97.0 (type-aware, `typeCheck`, `denyWarnings`), `oxfmt` 0.82.0, Turborepo 2.11.14, Bun 1.5.0 (package manager, isolated linker), Next.js 16.3.8.
 
 ## The gate
 
-`pnpm check` (`turbo run quality test`) is the equivalent of `cargo clippy -D warnings && cargo fmt --check && cargo test`. It runs:
+`bun run check` (`turbo run quality test`) is the equivalent of `cargo clippy -D warnings && cargo fmt --check && cargo test`. It runs:
 
 | Task                    | Command                                           | Rust analogue                                                      |
 | ----------------------- | ------------------------------------------------- | ------------------------------------------------------------------ |
@@ -33,12 +33,12 @@ State as of 2026-12-14. Toolchain: TypeScript 7.1.1-rc, `tsrs` 7.1.0-rc.3, `oxli
 | `test` (per package)    | `vitest run`                                      | `cargo test`; type-level tests run in `//#typecheck`               |
 
 - **Every warning fails.** `denyWarnings: true` is the equivalent of `#![deny(warnings)]`. `reportUnusedDisableDirectives: "error"` makes a stale suppression fail too.
-- **Commits hit the same gate:** `.githooks/pre-commit` runs `pnpm check`. `pnpm install` sets `core.hooksPath` through the root `prepare` script.
-- **Agent-agnostic by design.** The repo commits no agent-specific config. The contract every agent follows is [AGENTS.md](../../AGENTS.md) plus `pnpm` scripts:
-  - `pnpm lint:file <paths>` gives per-file lint and type-check feedback in a compact format (about 0.6 s) for after each edit;
-  - `pnpm check` is the full gate before finishing;
+- **Commits hit the same gate:** `.githooks/pre-commit` runs `bun run check`. `bun install` sets `core.hooksPath` through the root `prepare` script.
+- **Agent-agnostic by design.** The repo commits no agent-specific config. The contract every agent follows is [AGENTS.md](../../AGENTS.md) plus `package.json` scripts (`bun run <script>`):
+  - `bun run lint:file <paths>` gives per-file lint and type-check feedback in a compact format (about 0.6 s) for after each edit;
+  - `bun run check` is the full gate before finishing;
   - the pre-commit hook enforces it whatever wrote the code.
-  - Developers can wire their own agent's hooks to these scripts in their personal, uncommitted agent settings, e.g. run `pnpm lint:file` after edits and `pnpm check` before the agent stops.
+  - Developers can wire their own agent's hooks to these scripts in their personal, uncommitted agent settings, e.g. run `bun run lint:file` after edits and `bun run check` before the agent stops.
 
 ## Mapping
 
@@ -56,7 +56,7 @@ State as of 2026-12-14. Toolchain: TypeScript 7.1.1-rc, `tsrs` 7.1.0-rc.3, `oxli
 | `pub` / `pub(crate)`                           | Reaching into internals    | Explicit `package.json` `exports`; `isolatedDeclarations` and `explicit-module-boundary-types` for signatures                                    | on                                        |
 | Crate graph, no cycles                         | Coupling and cycles        | `turbo boundaries` + tags, `import/no-cycle`                                                                                                     | on                                        |
 | `#![forbid(unsafe_code)]`, `unsafe` + `SAFETY` | Unaudited holes            | Ban `as`, `!`, `@ts-ignore`, `@ts-nocheck`, blanket disables; every suppression names its rule and a `-- reason`; locked rules can't be disabled | on (`//#lint:suppressions`)               |
-| `Cargo.lock` + `--locked`                      | Non-reproducible builds    | `pnpm-lock.yaml`, exact pins for every tool, pnpm `minimumReleaseAge` policy                                                                     | on; no CI yet                             |
+| `Cargo.lock` + `--locked`                      | Non-reproducible builds    | `bun.lock`, exact pins (`bunfig.toml`), `minimumReleaseAge = "3d"`, isolated linker                                                              | on; no CI yet                             |
 | `cargo test`, doctests                         | Regressions                | Vitest per package; `expectTypeOf` type tests checked by `tsrs`                                                                                  | partial: `ui`, `tooling`, `oxlint-config` |
 | Sound types, ownership                         | Aliasing and variance bugs | Not achievable (§7)                                                                                                                              | gap                                       |
 
@@ -109,7 +109,7 @@ Rules added beyond the categories:
 - **Variance:** `method-signature-style: property`. `strictFunctionTypes` "only applies to functions written in _function_ syntax" ([TSConfig](https://www.typescriptlang.org/tsconfig/#strictFunctionTypes)).
 - **Presets:** `react-library.ts` adds the `react` and `jsx-a11y` plugins, `react/button-has-type`, `react/no-danger`, `react/no-multi-comp`, `react/no-unknown-property`, `react/only-export-components` (`allowCompoundComponents: true`), `react/no-clone-element`, `react/no-react-children`, `react/require-render-return`, `react/unsupported-syntax`, and all 9 `eslint-plugin-react-you-might-not-need-an-effect` rules via `jsPlugins`, backed by locked native React Compiler Effect rules (`set-state-in-effect`, `no-deriving-state-in-effects`, `exhaustive-deps`, `exhaustive-effect-dependencies`). Per-app `useEffect` bans (`eslint/no-restricted-imports`) can be added in an app's own `oxlint.config.ts` once shared UI primitives exist. `nextjs.ts` adds `nextjs` and allowlists Next.js route exports (`metadata`, `generateMetadata`, `viewport`, `dynamic`, `revalidate`, etc.) in `react/only-export-components`.
 
-Not available in oxlint 1.97: `no-restricted-syntax`, and type-aware JS plugins. AST-only JS plugins work natively on Node 24 (`packages/oxlint-config/src/plugins/repo/`, and future `ddd/` syntactic rules), while Oxc's [JS plugins docs](https://oxc.rs/docs/guide/usage/linter/js-plugins.html) still list type-aware rules as unsupported, so `eslint-plugin-neverthrow` and similar can't run.
+Not available in oxlint 1.97: `no-restricted-syntax`, and type-aware JS plugins. AST-only JS plugins work natively on Node 26 (`packages/oxlint-config/src/plugins/repo/`, and future `ddd/` syntactic rules), while Oxc's [JS plugins docs](https://oxc.rs/docs/guide/usage/linter/js-plugins.html) still list type-aware rules as unsupported, so `eslint-plugin-neverthrow` and similar can't run.
 
 ## 3. Errors as values
 
@@ -155,7 +155,7 @@ Not available in oxlint 1.97: `no-restricted-syntax`, and type-aware JS plugins.
 - Server code calls `*Edge` adapters built on one module-level `ManagedRuntime`. They return plain `{ ok, value } | { ok, error }` unions, because React can't serialize class instances across the server/client boundary ([React docs](https://react.dev/reference/rsc/use-server#serializable-parameters-and-return-values)). Defects reject and reach `error.tsx`, matching Next's "model expected errors as return values" guidance.
 - `redirect()`/`notFound()` throw control-flow errors, so call them in Next code after the adapter returns.
 - Bundle: about 10.5 kB gz minimal, 26 kB with Schema. Next 16.3 lists `effect` in its default `optimizePackageImports`, and in the probe no Effect code reached client chunks.
-- Effect needs Node.js 22.19 or newer; the repo requires 24 or newer. `ManagedRuntime` disposal and HMR behaviour are untested.
+- Effect needs Node.js 22.19 or newer; the repo requires 26 or newer. `ManagedRuntime` disposal and HMR behaviour are untested.
 
 **Adoption checklist:**
 
@@ -339,14 +339,14 @@ These are not obvious from the rules, and each was probed:
 - **One pinned set:** `typescript`, `tsrs` and `oxlint` are pinned exactly and upgraded together. The procedure is in [2026-12-14-toolchain-and-dependency-gotchas.md](../solutions/build-and-tooling/2026-12-14-toolchain-and-dependency-gotchas.md).
   - `tsrs` ports one TypeScript version (`tsrs --version`). No tsrs release targets TS 7.0, hence TS 7.1.1-rc.
   - `tsrs` stays at rc.3 (same TypeScript commit as rc.4) so Effect can be adopted without changing tool versions (§3).
-- **Release age.** pnpm's `minimumReleaseAge` rejects packages published too recently. `pnpm install` can add `minimumReleaseAgeExclude` entries to `pnpm-workspace.yaml` on its own; review that file after installs, and prefer an older supported version over an exemption.
+- **Release age.** `bunfig.toml` enforces `minimumReleaseAge = "3d"` (and `exact = true`, `auto = "disable"`, `linker = "isolated"`), rejecting packages published too recently. Prefer an older supported version over adding `minimumReleaseAgeExcludes`.
 - Every tool (`typescript`, `tsrs`, `oxlint`, `oxfmt`, `turbo`, `vitest`, `knip`) is pinned exactly.
 
 ## 7. Gaps
 
 **Not done yet:**
 
-- **CI** (no remote yet): `pnpm install --frozen-lockfile && pnpm check && pnpm build`.
+- **CI** (no remote yet): `bun install --frozen-lockfile && bun run check && bun run build`.
 - **Errors-as-values library and a boundary schema library:** see §3. The Result-union convention isn't enforced by any rule.
 - **Tests for the Next apps:** only `packages/ui` has tests. App tests need a component/route testing setup.
 

@@ -12,7 +12,7 @@ export default defineConfig({
   sortImports: true,
   jsdoc: true,
   ignorePatterns: [
-    "pnpm-lock.yaml",
+    "bun.lock",
     "**/next-env.d.ts",
     "**/.next/**",
     "**/dist/**",

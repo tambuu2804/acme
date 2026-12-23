@@ -14,7 +14,7 @@ const FIELD_SEP = String.fromCodePoint(0x1f);
 
 const REVERT_SUBJECT = /^revert\b|\breverted\b/iu;
 const BUGFIX_SUBJECT = /^fix(?:\([^)]+\))?!?:|\b(?:bugfix|hotfix|regression)\b/iu;
-const NOISE_FILES: ReadonlySet<string> = new Set(["pnpm-lock.yaml"]);
+const NOISE_FILES: ReadonlySet<string> = new Set(["bun.lock", "pnpm-lock.yaml"]);
 
 export interface CommitRecord {
   readonly hash: string;

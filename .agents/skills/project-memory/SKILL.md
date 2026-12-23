@@ -21,7 +21,7 @@ description: >-
   `superseded_by` when replacing an older ADR), cite concrete repo files or
   symbols, and state **why** the decision/finding matters and what would retire
   it.
-- `pnpm check` passes.
+- `bun run check` passes.
 
 ## Placement
 

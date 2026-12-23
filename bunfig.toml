@@ -1,0 +1,5 @@
+[install]
+linker = "isolated"
+exact = true
+auto = "disable"
+minimumReleaseAge = "3d"

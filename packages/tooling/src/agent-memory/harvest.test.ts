@@ -74,7 +74,7 @@ describe("analyzeCommits", () => {
         hash: "c1",
         date: "2026-12-10",
         subject: "fix(ui): align card props",
-        files: ["packages/ui/src/card.tsx", "apps/web/app/page.tsx", "pnpm-lock.yaml"],
+        files: ["packages/ui/src/card.tsx", "apps/web/app/page.tsx", "bun.lock"],
       },
       {
         hash: "c2",
