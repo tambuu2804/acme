@@ -10,6 +10,7 @@ Markdown files across the repo are restricted to an explicit allowlist enforced 
 - [decisions/](decisions/) — Architecture Decision Records (ADRs) with rationale and `paths:` code coupling. Start new ADRs from [0000-template.md](decisions/0000-template.md):
   - [0001-rust-grade-strictness.md](decisions/0001-rust-grade-strictness.md) — enforced compiler/linter strictness contract and Effect evaluation.
   - [0002-agent-agnostic-project-memory.md](decisions/0002-agent-agnostic-project-memory.md) — project memory architecture and 2026 primary-source evaluation.
+  - [0003-ci-cd-github-actions-turborepo.md](decisions/0003-ci-cd-github-actions-turborepo.md) — GitHub Actions CI/CD architecture, multi-layer caching, Docker-first packaging, and zero-edit workspace onboarding.
 - [solutions/](solutions/) — atomic notes for non-obvious bug root causes, cross-file couplings, toolchain quirks, and rejected spikes (`build-and-tooling/`, `architecture/`, `testing/`, `runtime-and-bugs/`).
 - [packages/oxlint-config/AGENTS.md](../packages/oxlint-config/AGENTS.md) — co-located Oxlint preset and config inheritance rules.
 - [packages/tooling/AGENTS.md](../packages/tooling/AGENTS.md) — conventions for executable repo-wide gates and CLIs in `@repo/tooling`.

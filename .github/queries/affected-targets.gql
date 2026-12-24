@@ -1,0 +1,21 @@
+query AffectedTargets($base: String, $head: String) {
+  docker: affectedPackages(
+    base: $base
+    head: $head
+    filter: { has: { field: TAG, value: "deploy:docker" } }
+  ) {
+    items {
+      name
+      path
+    }
+  }
+  e2e: affectedTasks(base: $base, head: $head, tasks: ["e2e"]) {
+    items {
+      fullName
+      package {
+        name
+        path
+      }
+    }
+  }
+}

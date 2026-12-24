@@ -18,12 +18,12 @@
     "format:fix": "oxfmt .",
     "boundaries": "turbo boundaries",
     "knip": "knip --treat-config-hints-as-errors --no-progress",
-    "typecheck": "tsrs --noEmit -p apps/web && tsrs --noEmit -p apps/docs && tsrs --noEmit -p packages/ui && tsrs --noEmit -p packages/tooling && tsrs --noEmit -p packages/oxlint-config",
+    "typecheck": "turbo run typecheck",
     "agent-memory:check": "bun --filter @repo/tooling agent-memory:check",
     "agent-memory:harvest": "bun --filter @repo/tooling agent-memory:harvest",
     "agent-memory:stale": "bun --filter @repo/tooling agent-memory:stale",
-    "check": "turbo run quality test",
-    "check:fix": "turbo run quality:fix",
+    "check": "turbo run typegen && turbo run quality typecheck test",
+    "check:fix": "turbo run typegen && turbo run quality:fix",
     "test": "turbo run test"
   },
   "devDependencies": {

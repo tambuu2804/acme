@@ -1,0 +1,168 @@
+name: CI
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+  merge_group:
+    types: [checks_requested]
+  push:
+    branches: [main]
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  plan:
+    name: Plan Affected Graph
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      docker_targets: ${{ steps.query.outputs.docker_targets }}
+      e2e_targets: ${{ steps.query.outputs.e2e_targets }}
+    steps:
+      - name: Checkout repository (blobless history)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          filter: blob:none
+          fetch-depth: 0
+
+      - name: Install verified standalone turbo binary
+        run: |
+          set -euo pipefail
+          TURBO_VERSION="$(jq -r '.devDependencies.turbo' package.json)"
+          case "$(uname -m)" in
+            x86_64) target="x86_64-unknown-linux-gnu" ;;
+            aarch64|arm64) target="aarch64-unknown-linux-gnu" ;;
+            *) echo "Unsupported architecture: $(uname -m)" >&2; exit 1 ;;
+          esac
+          archive="turbo-${TURBO_VERSION}-${target}.tar.gz"
+          release="https://github.com/vercel/turborepo/releases/download/v${TURBO_VERSION}"
+          workdir="$(mktemp -d)"
+          trap 'rm -rf "$workdir"' EXIT
+          curl -fsSL "${release}/SHA256SUMS" -o "${workdir}/SHA256SUMS"
+          curl -fsSL "${release}/${archive}" -o "${workdir}/${archive}"
+          (
+            cd "$workdir"
+            awk -v name="$archive" '$2 == name && NF == 2 { print }' SHA256SUMS > turbo-checksum
+            [ "$(wc -l < turbo-checksum)" -eq 1 ]
+            sha256sum -c turbo-checksum
+            [ "$(tar -tzf "$archive")" = "turbo" ]
+            mkdir -p "${RUNNER_TEMP}/turbo-bin"
+            tar -xzf "$archive" -C "${RUNNER_TEMP}/turbo-bin" turbo
+            chmod 755 "${RUNNER_TEMP}/turbo-bin/turbo"
+          )
+          echo "${RUNNER_TEMP}/turbo-bin" >> "$GITHUB_PATH"
+
+      - name: Query affected targets
+        id: query
+        run: |
+          set -euo pipefail
+          VARS_FILE="$(mktemp)"
+          trap 'rm -f "$VARS_FILE"' EXIT
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            jq -n --arg base "origin/${{ github.base_ref }}" '{base: $base, head: "HEAD"}' > "$VARS_FILE"
+          else
+            jq -n '{base: null, head: "HEAD"}' > "$VARS_FILE"
+          fi
+          OUT="$(turbo query .github/queries/affected-targets.gql --variables "$VARS_FILE")"
+          echo "docker_targets=$(echo "$OUT" | jq -c '.data.docker.items // []')" >> "$GITHUB_OUTPUT"
+          echo "e2e_targets=$(echo "$OUT" | jq -c '.data.e2e.items // []')" >> "$GITHUB_OUTPUT"
+
+  verify:
+    name: Quality, Typecheck, Tests & Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      TURBO_REMOTE_CACHE_SIGNATURE_KEY: ${{ secrets.TURBO_REMOTE_CACHE_SIGNATURE_KEY }}
+    steps:
+      - name: Checkout repository (blobless history)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          filter: blob:none
+          fetch-depth: 0
+
+      - name: Setup repository
+        uses: ./.github/actions/setup-repo
+        with:
+          turbo-team: ${{ vars.TURBO_TEAM }}
+
+      - name: Run quality gate, typecheck, tests, and builds
+        run: |
+          set -euo pipefail
+          CACHE_FLAG=""
+          AFFECTED_FLAG=""
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            CACHE_FLAG="--cache=local:rw,remote:r"
+            AFFECTED_FLAG="--affected"
+          fi
+          bunx turbo run typegen $CACHE_FLAG
+          bunx turbo run quality $CACHE_FLAG
+          bunx turbo run typecheck test build $AFFECTED_FLAG $CACHE_FLAG --summarize
+
+  docker-build:
+    name: Build Container (${{ matrix.app.name }})
+    needs: [plan, verify]
+    if: needs.plan.outputs.docker_targets != '[]'
+    strategy:
+      fail-fast: false
+      matrix:
+        app: ${{ fromJSON(needs.plan.outputs.docker_targets) }}
+    uses: ./.github/workflows/docker-build-reusable.yml
+    with:
+      app-name: ${{ matrix.app.name }}
+      app-path: ${{ matrix.app.path }}
+      push: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+      turbo-team: ${{ vars.TURBO_TEAM }}
+    secrets:
+      turbo-signature-key: ${{ secrets.TURBO_REMOTE_CACHE_SIGNATURE_KEY }}
+    permissions:
+      contents: read
+      id-token: write
+      packages: write
+      attestations: write
+      artifact-metadata: write
+
+  security-deps:
+    name: Dependency Review
+    if: github.event_name == 'pull_request' && (github.event.repository.visibility == 'public' || vars.ENABLE_DEPENDENCY_REVIEW == 'true')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Review dependency changes
+        uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+
+  ci-gate:
+    name: CI Gate
+    needs: [plan, verify, docker-build, security-deps]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions: {}
+    steps:
+      - name: Evaluate required job outcomes
+        run: |
+          set -euo pipefail
+          for result in \
+            "${{ needs.plan.result }}" \
+            "${{ needs.verify.result }}" \
+            "${{ needs.docker-build.result }}" \
+            "${{ needs.security-deps.result }}"; do
+            if [ "$result" != "success" ] && [ "$result" != "skipped" ]; then
+              echo "CI Gate failed: upstream job ended with '$result'" >&2
+              exit 1
+            fi
+          done

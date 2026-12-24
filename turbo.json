@@ -1,6 +1,12 @@
 {
   "$schema": "https://turborepo.dev/schema.json",
   "ui": "tui",
+  "futureFlags": {
+    "affectedUsingTaskInputs": true,
+    "githubActionsRemoteBaseRefFallback": true,
+    "longerSignatureKey": true,
+    "pruneIncludesGlobalFiles": true
+  },
   "boundaries": {
     "tags": {
       "app": {
@@ -24,6 +30,9 @@
     "typegen": {
       "outputs": [".next/types/**"]
     },
+    "typecheck": {
+      "dependsOn": ["typegen", "^transit"]
+    },
     "test": {
       "dependsOn": ["transit"]
     },
@@ -36,7 +45,6 @@
         "//#format",
         "//#boundaries",
         "//#knip",
-        "//#typecheck",
         "//#lint:suppressions",
         "//#agent-memory:check"
       ]
@@ -50,20 +58,14 @@
     "//#knip": {
       "cache": false
     },
-    "//#typecheck": {
-      "dependsOn": ["web#typegen", "docs#typegen"]
-    },
     "//#lint:suppressions": {
       "cache": false
     },
     "//#agent-memory:check": {
       "cache": false
     },
-    "//#lint": {
-      "dependsOn": ["web#typegen", "docs#typegen"]
-    },
+    "//#lint": {},
     "//#lint:fix": {
-      "dependsOn": ["web#typegen", "docs#typegen"],
       "cache": false
     },
     "//#format": {},
