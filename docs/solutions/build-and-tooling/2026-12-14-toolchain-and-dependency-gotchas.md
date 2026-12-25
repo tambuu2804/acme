@@ -1,6 +1,6 @@
 ---
 status: active
-verified_at: 2026-12-23
+verified_at: 2026-12-24
 paths:
   - "bunfig.toml"
   - "oxfmt.config.ts"
@@ -21,10 +21,10 @@ Repo-wide operational rules and non-obvious toolchain landmines that live outsid
 
 ## Adding a workspace
 
-1. Add a workspace `oxlint.config.ts` (extending its `@repo/oxlint-config/*` preset object, with its own `env`), `tsconfig.json`, and `turbo.json` tag; without `oxlint.config.ts`, files fall back to root [oxlint.config.ts](../../../oxlint.config.ts) (`baseConfig` only).
-2. Add `tsrs --noEmit -p <dir>` to the root `typecheck` script in [package.json](../../../package.json) (`oxlint --type-check` skips `ignorePatterns`, so `bun run typecheck` checks whole tsconfig programs).
+1. Add a workspace `oxlint.config.ts` (extending its `@repo/oxlint-config/*` preset object, with its own `env`), `tsconfig.json`, and `turbo.json` tag (add `"deploy:docker"` + a `Dockerfile` if the workspace ships as a container); without `oxlint.config.ts`, files fall back to root [oxlint.config.ts](../../../oxlint.config.ts) (`baseConfig` only).
+2. Add `"typecheck": "tsrs --noEmit"` to the workspace's `scripts` and pin `"tsrs"` (lockstep with `typescript`) in its `devDependencies` (`linker = "isolated"` requires per-workspace declaration, and `oxlint --type-check` skips `ignorePatterns`, so per-package `typecheck` checks whole tsconfig programs in parallel via Turborepo).
 3. Add a `test` script (`vitest run`) once the workspace has tests.
-4. Done when `bun run check` exits `0` with the new workspace covered by `//#typecheck` and `//#boundaries`.
+4. Done when `bun run check` exits `0` with the new workspace automatically covered by `typecheck` and `//#boundaries` (no root `package.json`, root `turbo.json`, or `.github/workflows/` edits needed).
 
 ## Formatting (`oxfmt`) & direct `oxlint`
 

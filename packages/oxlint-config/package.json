@@ -10,7 +10,8 @@
     "./react-library": "./src/presets/react-library.ts"
   },
   "scripts": {
-    "test": "vitest run"
+    "test": "vitest run",
+    "typecheck": "tsrs --noEmit"
   },
   "dependencies": {
     "@nkzw/oxlint-config": "4.2.1",
@@ -20,6 +21,7 @@
   "devDependencies": {
     "@repo/typescript-config": "workspace:*",
     "@types/node": "26.4.1",
+    "tsrs": "7.1.0-rc.3",
     "typescript": "7.1.1-rc",
     "vitest": "5.1.2"
   }

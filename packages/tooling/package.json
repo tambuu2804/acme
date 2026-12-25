@@ -9,12 +9,14 @@
     "agent-memory:harvest": "node src/agent-memory/harvest.ts",
     "agent-memory:stale": "node src/agent-memory/stale.ts",
     "lint:suppressions": "node src/lint-suppressions/check.ts",
-    "test": "vitest run"
+    "test": "vitest run",
+    "typecheck": "tsrs --noEmit"
   },
   "devDependencies": {
     "@repo/oxlint-config": "workspace:*",
     "@repo/typescript-config": "workspace:*",
     "@types/node": "26.4.1",
+    "tsrs": "7.1.0-rc.3",
     "typescript": "7.1.1-rc",
     "vitest": "5.1.2"
   }
